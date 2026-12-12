@@ -1,0 +1,80 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[top=2cm, bottom=2cm, left=1.8cm, right=1.8cm]{geometry}
+\usepackage{physics_macros}
+\usepackage{cancel}
+\usepackage{hyperref}
+\usepackage{hebrew_settings}
+
+\begin{document}
+\tableofcontents
+
+\begin{abstract}
+תקציר המציג את כל הרכיבים הנדרשים לבדיקת המרה בעברית עם \en{inline English} ונוסחאות $E = mc^2$.
+\end{abstract}
+
+\section*{פתיחה לא ממוספרת}
+סעיף זה אינו אמור לקבל מספר אוטומטי. טמפרטורה היא 25\textcelsius{} וזווית היא 90\textdegree.
+
+\section{משוואות ופיזיקה}\label{sec:physics}
+נבחן כוח שמרני $\v{F} = -\grad U + \pdv{U}{x}\unitv{x}$ עם אנרגיה של 5 \MeV.\footnote{הערת שוליים בעברית עם \en{English term} בתוכה.}
+ראו \eqref{eq:motion}, איור~\ref{fig:plot}, טבלה~\ref{tab:data} ו-סעיף~\ref{sec:physics}.
+
+\begin{equation}\label{eq:motion}
+m \dv{v}{t} = \nicefrac{1}{2} k x^2 + \cancelto{0}{c} + \intop_0^1 t \, \dd t
+\end{equation}
+
+\begin{equation*}
+\oiint_S \v{E} \cdot \dd\v{A} = \frac{Q}{\varepsilon_0}
+\end{equation*}
+
+This is a pure English paragraph inside a Hebrew document that should stay LTR.
+
+\subsection{צבעים ורשימות}
+טקסט עם \textcolor{red}{מילה באדום} ו-\textcolor{blue}{מילה בכחול}. \note{הערת עריכה} \thought{מחשבה}
+
+\begin{itemize}
+\item פריט ראשון (1)
+\item פריט שני עם \en{Python code}
+\end{itemize}
+
+\begin{subpart}
+\item סעיף קטן ראשון
+\item סעיף קטן שני
+\end{subpart}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.45\textwidth]{sample_plot.png}
+\caption{גרף לדוגמה של המערכת}\label{fig:plot}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\draw[->, thick] (0,0) -- (2,0) node[right] {$x$};
+\draw[->, thick] (0,0) -- (0,1.5) node[above] {$y$};
+\draw[blue, thick] (0,0) -- (1.5,1.0);
+\end{tikzpicture}
+\caption{תרשים טיקז פשוט}\label{fig:tikz}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{טבלת נתונים לדוגמה}\label{tab:data}
+\begin{tabular}{|c|c|}
+\hline
+גודל & ערך \\
+\hline
+מסה $m$ & 1.5 \\
+מהירות $v$ & 3.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+מקור עיקרי מופיע ב-\cite{einstein1905}.
+
+\selectlanguage{english}
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

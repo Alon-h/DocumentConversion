@@ -1,0 +1,122 @@
+#LyX file created by tex2lyx 2.4
+\lyxformat 620
+\begin_document
+\begin_header
+\save_transient_properties true
+\origin C:/Users/Alon/scripts/DocumentConversion/styles/
+\textclass article
+\begin_preamble
+
+
+\usepackage{hebrew_settings}
+\usepackage{physics_macros}
+\usepackage{ipho_olympiad_style}
+
+
+\qprefix{Q}                           
+\qnumber{1}
+\examtype{תאוריה}                       
+\olympiadname{האולימפיאדה הישראלית לפיזיקה}
+\languagever{עברית}
+
+
+\end_preamble
+\use_default_options false
+\maintain_unincluded_children no
+\language hebrew
+\language_package default
+\inputencoding utf8
+\fontencoding default
+\font_roman "default" "David CLM"
+\font_sans "default" "Simple CLM"
+\font_typewriter "default" "Miriam Mono CLM"
+\font_math "auto" "auto"
+\font_default_family default
+\use_non_tex_fonts true
+\font_sc false
+\font_roman_osf false
+\font_sans_osf false
+\font_typewriter_osf false
+\font_sf_scale 100 100
+\font_tt_scale 100 100
+\use_microtype false
+\use_dash_ligatures true
+\graphics default
+\default_output_format default
+\output_sync 0
+\bibtex_command default
+\index_command default
+\paperfontsize 12
+\spacing single
+\use_hyperref false
+\papersize a4
+\use_geometry false
+\use_package amsmath 1
+\use_package amssymb 0
+\use_package cancel 0
+\use_package esint 1
+\use_package mathdots 0
+\use_package mathtools 0
+\use_package mhchem 0
+\use_package stackrel 0
+\use_package stmaryrd 0
+\use_package undertilde 0
+\cite_engine basic
+\cite_engine_type default
+\biblio_style plain
+\use_bibtopic false
+\use_indices false
+\paperorientation portrait
+\suppress_date false
+\justification true
+\use_refstyle 0
+\use_minted 0
+\use_lineno false
+\index Index
+\shortcut idx
+\color #008000
+\end_index
+\secnumdepth 3
+\tocdepth 3
+\paragraph_separation indent
+\paragraph_indentation default
+\is_math_indent 0
+\math_numbering_side default
+\quotes_style english
+\dynamic_quotes 0
+\papercolumns 1
+\papersides 1
+\paperpagestyle default
+\tracking_changes false
+\output_changes false
+\change_bars false
+\html_math_output 0
+\html_css_as_file 0
+\html_be_strict false
+\docbook_table_output 0
+\docbook_mathml_prefix 1
+\use_module ipho_styling
+\end_header
+
+\begin_body
+
+\begin_layout IPhO_Title
+כותרת
+\end_layout
+
+\begin_layout IPhO_Part
+שם של החלק הראשון
+\end_layout
+
+\begin_layout Question_Box
+\begin_inset Argument 2
+status open
+\begin_layout Plain Layout
+0.5
+\end_layout
+\end_inset
+שאלה ראשונה
+\end_layout
+
+\end_body
+\end_document

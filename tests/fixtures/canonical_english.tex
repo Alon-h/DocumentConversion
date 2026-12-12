@@ -1,0 +1,71 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[top=2cm, bottom=2cm, left=1.8cm, right=1.8cm]{geometry}
+\usepackage{physics_macros}
+\usepackage{cancel}
+\usepackage{hyperref}
+
+\begin{document}
+\tableofcontents
+
+\begin{abstract}
+An English abstract testing LTR layout, inline math $E = mc^2$, and citations.
+\end{abstract}
+
+\section*{Unnumbered Preface}
+This section must remain unnumbered. Temperature is 25\textcelsius{} at 90\textdegree.
+
+\section{Equations and Physics}\label{sec:physics}
+Consider a conservative force $\v{F} = -\grad U + \pdv{U}{x}\unitv{x}$ at 5 \MeV.\footnote{An English footnote with math $x^2 + y^2 = R^2$.}
+See \eqref{eq:motion}, \figref{fig:plot}, \tabref{tab:data}, and \secref{sec:physics}.
+
+\begin{equation}\label{eq:motion}
+m \dv{v}{t} = \nicefrac{1}{2} k x^2 + \cancelto{0}{c} + \intop_0^1 t \, \dd t
+\end{equation}
+
+\begin{equation*}
+\oiint_S \v{E} \cdot \dd\v{A} = \frac{Q}{\varepsilon_0}
+\end{equation*}
+
+\subsection{Colors and Lists}
+Text with \textcolor{red}{red emphasis} and \textcolor{blue}{blue emphasis}.
+
+\begin{itemize}
+\item First item (1)
+\item Second item with inline math $\alpha + \beta = \gamma$
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.45\textwidth]{sample_plot.png}
+\caption{Sample system plot}\label{fig:plot}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\draw[->, thick] (0,0) -- (2,0) node[right] {$x$};
+\draw[->, thick] (0,0) -- (0,1.5) node[above] {$y$};
+\draw[blue, thick] (0,0) -- (1.5,1.0);
+\end{tikzpicture}
+\caption{Simple TikZ diagram}\label{fig:tikz}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Sample measurement table}\label{tab:data}
+\begin{tabular}{|c|c|}
+\hline
+Quantity & Value \\
+\hline
+Mass $m$ & 1.5 \\
+Speed $v$ & 3.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Primary reference: \cite{einstein1905}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

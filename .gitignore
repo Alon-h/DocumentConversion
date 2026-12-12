@@ -1,0 +1,31 @@
+# Experiments (large local visual validation corpus)
+experiments/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# LaTeX / LyX build artifacts
+*.aux
+*.log
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.pdf
+
+# Temporary / backup / lock files
+*.bak
+*.lyx~
+~$*.docx
+*_new.docx
+_tikz_generated_*.png
+LyX2.4/
+
+# Editor settings
+.idea/
+.vscode/

@@ -1,0 +1,405 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ipho_olympiad_style}[2026/11/13 v1.1 IPhO Official Styling & Point Engine]
+
+\RequirePackage{iftex}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{xfp}
+\RequirePackage{xcolor}
+\RequirePackage{geometry}
+\RequirePackage{colortbl}
+\RequirePackage{array}
+
+% ----- 1. Engine Layer (XeLaTeX vs LuaLaTeX) -----
+% Every difference between the two engines is confined to this block. XeLaTeX uses the bidi
+% package (\beginL, \texthebrew, ...), LuaLaTeX uses \pardir/\textdir. The rest of the file is
+% engine-independent and only uses the helpers defined here:
+%   \iphoRTL{..}     a Hebrew run inside the text
+%   \iphoLTR{..}     a Latin label that follows Hebrew text (e.g. the question label A.1)
+%   \iphoLatin{..}   digits/letters embedded in Hebrew text
+%   \iphoRTLpar{..}  a complete right-to-left paragraph
+% The \ipho@... macros are internal building blocks for the page header and the question box.
+\ifluatex
+    \AtBeginDocument{%
+        \providecommand{\textenglish}[1]{\foreignlanguage{english}{#1}}%
+        \providecommand{\texthebrew}[1]{{\textdir TRT #1}}%
+        \providecommand{\lr}[1]{\foreignlanguage{english}{#1}}%
+    }
+    \newcommand{\iphoRTL}[1]{#1}
+    \newcommand{\iphoLTR}[1]{{\pardir TLT\textdir TLT #1}}
+    \newcommand{\iphoLatin}[1]{#1}
+    \newcommand{\iphoRTLpar}[1]{{\pardir TRT\textdir TRT #1}}
+    % page header: LTR line; name block on the left, number block on the right. The argument of
+    % \ipho@headerName/\ipho@headerNum is the tabular column spec (array cannot expand macros there).
+    \newcommand{\ipho@hLTR}[1]{\hbox{#1}}
+    \newcommand{\ipho@hRTL}[1]{\hbox{\textdir TRT #1}}
+    \newcommand{\ipho@hArrange}{\pardir TLT \textdir TLT
+        \makebox[\headwidth][s]{\ipho@headerName{@{}r@{}}\hfill \ipho@headerNum{@{}l@{}}}}
+    % question box: content start/end, points cell, body format, label cell, outer placement
+    \newcommand{\ipho@qBegin}{\pardir TLT\textdir TLT\noindent}
+    \newcommand{\ipho@qEnd}{}
+    \newcommand{\ipho@qPoints}[1]{\pardir TLT\textdir TLT\raggedright\textbf{\textdir TRT #1}}
+    \newcommand{\ipho@qBody}{\pardir TRT\textdir TRT\noindent}
+    \newcommand{\ipho@qLabel}[1]{\pardir TLT\textdir TLT\raggedleft\textbf{#1}}
+    \newcommand{\ipho@qShow}[1]{{\pardir TLT\textdir TLT #1}}
+    % marking scheme table: LuaLaTeX does not mirror tables, so the columns are built right-to-left
+    % by hand (points column on the left, criteria column on the right) to match XeLaTeX/bidi
+    \newcommand{\ipho@mBegin}{\begin{tabular}{|>{\centering\arraybackslash}m{\iphomarkpointscolwidth}|l|}}
+    \newcommand{\ipho@mRow}[2]{#2 & #1}
+    % rubric cell: a plain vbox centred afterwards (built outside math mode, and not with
+    % \parbox, which both give wrongly placed list bullets under LuaLaTeX)
+    \newbox\iphomark@out
+    \newcommand{\ipho@mCell}[1]{%
+        \setbox\iphomark@out\vbox{\hsize\iphomark@colw \@parboxrestore \iphomark@body{#1}}%
+        $\vcenter{\box\iphomark@out}$%
+    }
+\else
+    \AtBeginDocument{%
+        \providecommand{\textenglish}[1]{\ifdefined\L\L{#1}\else #1\fi}%
+        \providecommand{\texthebrew}[1]{\ifdefined\R\R{#1}\else #1\fi}%
+        \providecommand{\lr}[1]{\textenglish{#1}}%
+        \providecommand{\setRTL}{\ifdefined\setRL\setRL\fi}%
+        \@ifundefined{RTL}{\newenvironment{RTL}{\ifdefined\setRL\setRL\fi}{}}{}%
+        \@ifundefined{LTR}{\newenvironment{LTR}{\ifdefined\unsetRL\unsetRL\fi}{}}{}%
+    }
+    \newcommand{\iphoRTL}[1]{\texthebrew{#1}}
+    \newcommand{\iphoLTR}[1]{\textenglish{#1}}
+    \newcommand{\iphoLatin}[1]{\textenglish{#1}}
+    \newcommand{\iphoRTLpar}[1]{#1}
+    % page header: the whole page is RTL, so the first block ends up on the right
+    \newcommand{\ipho@hLTR}[1]{\textenglish{#1}}
+    \newcommand{\ipho@hRTL}[1]{\texthebrew{#1}}
+    \newcommand{\ipho@hArrange}{\setRTL
+        \makebox[\headwidth][s]{\ipho@headerNum{@{}r@{}}\hfill \ipho@headerName{@{}l@{}}}}
+    % question box
+    \newcommand{\ipho@qBegin}{\noindent\beginL}
+    \newcommand{\ipho@qEnd}{\endL}
+    \newcommand{\ipho@qPoints}[1]{\raggedright\textbf{#1}}
+    \newcommand{\ipho@qBody}{\setRTL\raggedleft\noindent}
+    \newcommand{\ipho@qLabel}[1]{\raggedleft\textbf{\textenglish{#1}}}
+    \newcommand{\ipho@qShow}[1]{\noindent\hbox to \linewidth{\beginL #1\endL}}
+    % marking scheme table: bidi mirrors the table, so columns are given in logical order
+    \newcommand{\ipho@mBegin}{\begin{tabular}{|l|>{\centering\arraybackslash}m{\iphomarkpointscolwidth}|}}
+    \newcommand{\ipho@mRow}[2]{#1 & #2}
+    % rubric cell: a bidi-aware \parbox (keeps RTL lists and margins right)
+    \newcommand{\ipho@mCell}[1]{\parbox[c]{\iphomark@colw}{\iphomark@body{#1}}}
+\fi
+
+% ----- 2. Page Geometry & Section Formatting -----
+\geometry{
+    a4paper,
+    top=3.5cm,
+    bottom=2.5cm,
+    left=2cm,
+    right=2cm,
+    headheight=2.3cm,
+    headsep=0.7cm
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+
+\definecolor{iphoblue}{RGB}{0, 75, 135}
+\definecolor{qboxbg}{gray}{0.97}
+\definecolor{unassignedred}{RGB}{210, 0, 0}
+
+\titleformat{\section}{\Large\bfseries\color{iphoblue}\centering}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries\color{iphoblue}}{}{0pt}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{iphoblue}}{}{0pt}{}
+
+% ----- 3. Point Summing Engine (Single-click auto-rerun in LyX) -----
+\def\RunningExamTotal{0}
+\def\RunningPartTotal{0}
+\def\CurrentPartNumber{0}
+
+\newcommand{\SavePartPoints}[2]{\expandafter\gdef\csname SavedPartPts#1\endcsname{#2}}
+\newcommand{\SaveExamPoints}[1]{\gdef\SavedExamPts{#1}}
+\newcommand{\GetPartPoints}[1]{\ifcsname SavedPartPts#1\endcsname\csname SavedPartPts#1\endcsname\else 0\fi}
+\newcommand{\GetExamPoints}{\ifcsname SavedExamPts\endcsname\SavedExamPts\else 0\fi}
+
+% Configurable language labels (can be overridden in document preamble)
+\providecommand{\iphopointsshort}{נק'}
+\providecommand{\iphopointslong}{נקודות}
+\providecommand{\iphopartname}{חלק}
+\providecommand{\iphosolutionname}{פתרון סעיף}
+\providecommand{\iphomarkingname}{מחוון סעיף}
+
+\newcommand{\FlushPointsToAux}{%
+    \ifnum\CurrentPartNumber>0\relax
+        \immediate\write\@auxout{\string\SavePartPoints{\CurrentPartNumber}{\RunningPartTotal}}%
+    \fi
+    \immediate\write\@auxout{\string\SaveExamPoints{\RunningExamTotal}}%
+}
+\AtEndDocument{%
+    \FlushPointsToAux
+    % Standard LaTeX warning that triggers an automatic second pass when point totals change:
+    \ifdim\fpeval{\RunningExamTotal}pt=\fpeval{\GetExamPoints}pt\relax
+    \else
+        \@latex@warning@no@line{Label(s) may have changed. Rerun to get cross-references right}%
+    \fi
+}
+
+\newcommand{\ProcessBoxPoints}[1]{%
+    \begingroup
+    \let\L\@firstofone
+    \let\R\@firstofone
+    \let\RL\@firstofone
+    \let\LR\@firstofone
+    \let\textenglish\@firstofone
+    \let\texthebrew\@firstofone
+    \let\beginL\empty
+    \let\endL\empty
+    \let\beginR\empty
+    \let\endR\empty
+    \protected@edef\@cleanpts{#1}%
+    \if\relax\detokenize\expandafter{\@cleanpts}\relax
+        \xdef\CurrentNumericPts{0}%
+    \else
+        \xdef\CurrentNumericPts{\fpeval{\@cleanpts}}%
+    \fi
+    \endgroup
+    % Unassigned (zero) points are shown in red so they are easy to spot.
+    \ifdim\CurrentNumericPts pt=0pt\relax
+        \gdef\SavedBoxPts{\textcolor{unassignedred}{\iphoLatin{0}\;\iphopointsshort}}%
+    \else
+        \gdef\SavedBoxPts{\iphoLatin{\CurrentNumericPts}\;\iphopointsshort}%
+    \fi
+}
+
+\newcommand{\formatpoints}[1]{\iphoLatin{\fpeval{#1}}\;\iphopointslong}
+
+\newcommand{\LatinLetter}[1]{%
+    \ifcase\number#1\relax
+        \or A\or B\or C\or D\or E\or F\or G\or H\or I\or J\else #1\fi
+}
+
+% ----- 4. Header & Title Setup -----
+\newcommand{\qprefix}[1]{\def\iphoPrefix{#1}}
+\newcommand{\qnumber}[1]{\def\iphoNum{#1}}
+\newcommand{\qtitle}[1]{\def\iphoName{#1}}
+\newcommand{\languagever}[1]{\def\iphoLang{#1}}
+\newcommand{\examtype}[1]{\def\iphoType{#1}}
+\newcommand{\olympiadname}[1]{\def\iphoOrg{#1}}
+
+% Generic initial defaults (specified explicitly in document preamble)
+\qprefix{Q}
+\qnumber{1}
+\qtitle{}
+\languagever{}
+\examtype{}
+\olympiadname{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{1.5pt}
+
+% Header = two blocks, arranged per engine by \ipho@hArrange (number/page/language, and exam name).
+\newcommand{\ipho@headerNum}[1]{%
+    \begin{tabular}[b]{#1}
+        \ipho@hLTR{\fontsize{28pt}{32pt}\selectfont\bfseries \iphoPrefix\iphoNum-\thepage}\\[4pt]
+        \ipho@hRTL{\normalsize \iphoLang}
+    \end{tabular}%
+}
+\newcommand{\ipho@headerName}[1]{%
+    \begin{tabular}[b]{#1}
+        \ipho@hRTL{\fontsize{20pt}{24pt}\selectfont\bfseries \iphoType}\\[6pt]
+        \ipho@hRTL{\large\bfseries \iphoOrg}
+    \end{tabular}%
+}
+\fancyhead[C]{\ipho@hArrange}
+
+\newcommand{\makeqtitle}{%
+    \begin{center}
+        \iphoRTLpar{\textcolor{iphoblue}{\LARGE\bfseries \iphoRTL{\iphoName}\ (\formatpoints{\GetExamPoints})}}%
+    \end{center}
+    \vspace{0.3cm}%
+}
+
+\NewDocumentCommand{\iphoTitle}{o m}{%
+    \IfValueT{#1}{\qnumber{#1}}%
+    \qtitle{#2}%
+    \makeqtitle
+}
+
+% ----- 5. Automatic Part & Question Counters -----
+\@ifundefined{c@iphopart}{\newcounter{iphopart}}{}
+\@ifundefined{c@iphoq}{\newcounter{iphoq}[iphopart]}{}
+
+\newcommand{\iphoPart}[1]{%
+    \stepcounter{iphopart}%
+    \edef\CurrentPartNumber{\number\value{iphopart}}%
+    \gdef\RunningPartTotal{0}%
+    \subsection*{\textcolor{iphoblue}{\iphoRTL{\iphopartname\ \iphoLatin{\LatinLetter{\value{iphopart}}} - #1} (\formatpoints{\GetPartPoints{\number\value{iphopart}}})}}%
+}
+
+% ----- 6. Question Box & Block Environments -----
+\setlength{\fboxrule}{0.8pt}
+\setlength{\fboxsep}{6pt}
+\newsavebox{\qboxsavebox}
+\gdef\CurrentQLabel{A.1}
+
+\NewDocumentEnvironment{iphoqblock}{o m}{%
+    \IfNoValueTF{#1}{%
+        \stepcounter{iphoq}%
+        \xdef\CurrentQLabel{\LatinLetter{\value{iphopart}}.\number\value{iphoq}}%
+    }{%
+        \xdef\CurrentQLabel{#1}%
+    }%
+    \ProcessBoxPoints{#2}%
+    \xdef\RunningPartTotal{\fpeval{\RunningPartTotal + \CurrentNumericPts}}%
+    \xdef\RunningExamTotal{\fpeval{\RunningExamTotal + \CurrentNumericPts}}%
+    \FlushPointsToAux
+    \par\vspace{0.2cm}\noindent
+    \begin{lrbox}{\qboxsavebox}%
+        \begin{minipage}[c]{\dimexpr\linewidth - 2\fboxrule - 2\fboxsep\relax}%
+            \ipho@qBegin
+            \begin{minipage}[c]{1.6cm}\ipho@qPoints{\SavedBoxPts}\end{minipage}\hfill
+            \begin{minipage}[c]{\dimexpr\linewidth - 3.2cm\relax}\ipho@qBody\ignorespaces
+}{%
+            \unskip\end{minipage}\hfill
+            \begin{minipage}[c]{1.2cm}\ipho@qLabel{\CurrentQLabel}\end{minipage}%
+            \ipho@qEnd
+        \end{minipage}%
+    \end{lrbox}%
+    \ipho@qShow{\fcolorbox{black}{qboxbg}{\usebox{\qboxsavebox}}}\par\vspace{0.2cm}%
+}
+
+\NewDocumentCommand{\iphoqbox}{o m +m}{%
+    \IfNoValueTF{#1}{%
+        \begin{iphoqblock}{#2}#3\end{iphoqblock}%
+    }{%
+        \begin{iphoqblock}[#1]{#2}#3\end{iphoqblock}%
+    }%
+}
+
+\NewDocumentEnvironment{iphoSolution}{}{%
+    \par\vspace{0.18cm}\noindent
+    {\textcolor{iphoblue}{\textbf{\iphoRTL{\iphosolutionname} \iphoLTR{\CurrentQLabel}:}}}\enspace\ignorespaces
+}{%
+    \par\vspace{0.22cm}%
+}
+
+% ----- 7. Marking Scheme & Rubric Environments -----
+\providecommand{\iphomarkingrubrictitle}{\iphoRTL{\iphomarkingname} \iphoLTR{\CurrentQLabel}}
+\providecommand{\iphomarkingpointstitle}{\iphopointslong}
+\providecommand{\iphomarkingschemewidth}{0.70\linewidth}
+\providecommand{\iphomarkpointscolwidth}{2.0cm}
+% Clearance kept above and below the content of every rubric cell. The row grows to fit
+% the content plus this clearance, so even very tall inline formulas never touch the rules.
+\providecommand{\iphomarkpad}{2.5pt}
+% Obsolete since v1.1 (fixed-size struts could not adapt to tall formulas). Kept as no-ops
+% so that older documents that mention them still compile.
+\providecommand{\iphomarktopstrut}{}
+\providecommand{\iphomarkbotstrut}{}
+
+% Configurable rubric color palette (default: official Olympiad red theme)
+\definecolor{rubricborder}{RGB}{185, 28, 28}       % Deep crimson border
+\definecolor{rubricheaderbg}{RGB}{185, 28, 28}     % Solid crimson header background
+\definecolor{rubricheadertext}{RGB}{255, 255, 255} % White header text
+\definecolor{rubricsecbg}{RGB}{254, 226, 226}      % Light soft rose for method sections
+
+\newcommand{\setrubriccolor}[1]{%
+    \@ifundefined{setrubriccolor@#1}{%
+        \PackageWarning{ipho_olympiad_style}{Unknown rubric color '#1'}%
+    }{%
+        \@nameuse{setrubriccolor@#1}%
+    }%
+}
+\newcommand{\setrubriccolor@red}{%
+    \definecolor{rubricborder}{RGB}{185, 28, 28}%
+    \definecolor{rubricheaderbg}{RGB}{185, 28, 28}%
+    \definecolor{rubricheadertext}{RGB}{255, 255, 255}%
+    \definecolor{rubricsecbg}{RGB}{254, 226, 226}%
+}
+\newcommand{\setrubriccolor@blue}{%
+    \definecolor{rubricborder}{RGB}{0, 75, 135}%
+    \definecolor{rubricheaderbg}{RGB}{0, 75, 135}%
+    \definecolor{rubricheadertext}{RGB}{255, 255, 255}%
+    \definecolor{rubricsecbg}{RGB}{224, 238, 249}%
+}
+\newcommand{\setrubriccolor@gray}{%
+    \definecolor{rubricborder}{RGB}{80, 80, 80}%
+    \definecolor{rubricheaderbg}{RGB}{90, 90, 90}%
+    \definecolor{rubricheadertext}{RGB}{255, 255, 255}%
+    \definecolor{rubricsecbg}{RGB}{235, 235, 235}%
+}
+
+% ---- Rubric cell ----
+% The criteria column is not a p/m column: array's p/m columns put a strut at the start and
+% end of the cell, which leaves a blank line above and below a display equation. Instead the
+% content is set in a vbox of the column width and \iphomarkpad is added above and below it,
+% so the row height follows the real content.
+% Under XeLaTeX the bidi package opens every paragraph with \beginR, so a paragraph that starts
+% with a display equation or a list is not empty: TeX makes a zero-height line and adds a
+% baselineskip glue below it. \iphomark@trim removes that artifact line (only if it is empty;
+% it is harmless under LuaLaTeX, where the line does not occur).
+\newlength{\iphomark@colw}
+\newbox\iphomark@box
+\newbox\iphomark@rest
+\newbox\iphomark@first
+\newcommand{\iphomark@trim}{%
+    \vfuzz\maxdimen \vbadness\maxdimen % the probe split below is deliberately overfull
+    \setbox\iphomark@rest\copy\iphomark@box
+    \splittopskip\z@
+    \splitmaxdepth\maxdimen
+    \setbox\iphomark@first\vsplit\iphomark@rest to \z@
+    \ifvoid\iphomark@first\else
+        \ifdim\ht\iphomark@first=\z@
+            \ifdim\dp\iphomark@first=\z@
+                \setbox\iphomark@box\box\iphomark@rest
+            \fi
+        \fi
+    \fi
+}
+% settings shared by all rubric cells: compact display skips and compact lists
+\newcommand{\iphomark@setup}{%
+    \setlength{\abovedisplayskip}{1pt}%
+    \setlength{\belowdisplayskip}{1.5pt}%
+    \setlength{\abovedisplayshortskip}{1pt}%
+    \setlength{\belowdisplayshortskip}{1pt}%
+    \predisplaypenalty\z@ % gives \iphomark@trim a legal break after the first line
+    \def\@listi{\leftmargin\leftmargini \topsep\z@ \partopsep\z@ \parsep\z@ \itemsep\z@}%
+}
+% Cell body (same for both engines): set the content, trim the artifact line, add the padding.
+% The zero-height full-width rule keeps a display-only cell at the column width (otherwise the
+% box shrinks to the equation and, under LuaTeX, jumps to the right).
+\newcommand{\iphomark@body}[1]{%
+    \setbox\iphomark@box\vbox{\iphomark@setup\noindent\ignorespaces #1\par}%
+    \iphomark@trim
+    \hrule width\hsize height 0pt depth 0pt
+    \kern\iphomarkpad \box\iphomark@box \kern\iphomarkpad
+}
+% the cell itself is built by the engine-specific \ipho@mCell (engine layer)
+\newcommand{\iphomark@cell}[1]{\ipho@mCell{#1}}
+
+\NewDocumentEnvironment{iphomarkingscheme}{O{\iphomarkingrubrictitle}}{%
+    \par\vspace{0.06cm}\noindent
+    \begingroup
+    \small
+    \centering
+    \setlength{\tabcolsep}{5pt}%
+    \setlength{\arrayrulewidth}{0.8pt}%
+    \setlength{\extrarowheight}{0pt}%
+    \renewcommand{\arraystretch}{1.2}% minimum row height (one line of text)
+    \arrayrulecolor{rubricborder}%
+    \setlength{\iphomark@colw}{\dimexpr\iphomarkingschemewidth - \iphomarkpointscolwidth - 4\tabcolsep - 3\arrayrulewidth\relax}%
+    \ipho@mBegin
+    \hline
+    \rowcolor{rubricheaderbg}%
+    \ipho@mRow{\iphomark@cell{\textcolor{rubricheadertext}{\textbf{#1}}}}{\textcolor{rubricheadertext}{\textbf{\iphomarkingpointstitle}}} \\ \hline
+}{%
+    \end{tabular}\par
+    \arrayrulecolor{black}%
+    \endgroup
+    \par\vspace{0.12cm}%
+}
+
+% Plain \newcommand (not \NewDocumentCommand): xparse commands are protected, so TeX could not
+% expand \iphomarksection to find the \multicolumn at the start of a row ("Misplaced \omit").
+\newcommand{\iphomarkitem}[2]{%
+    \ipho@mRow{\iphomark@cell{#1}}{\textbf{#2}} \\ \hline
+}
+
+\newcommand{\iphomarksection}[1]{%
+    \multicolumn{2}{|c|}{\cellcolor{rubricsecbg}\textcolor{rubricborder}{\textbf{#1}}} \\ \hline
+}

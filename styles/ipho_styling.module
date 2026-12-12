@@ -1,0 +1,212 @@
+#\DeclareLyXModule{IPhO Styling (Hebrew Auto-Sum)}
+#DescriptionBegin
+#Slim IPhO module delegating all styles to ipho_olympiad_style.sty. Includes the marking-scheme table. Supports clean export to LaTeX.
+#DescriptionEnd
+
+Format 66
+
+Counter iphopart
+    GuiName              "IPhO Part"
+    Within               none
+    LabelString          "\Alph{iphopart}"
+End
+
+Counter iphoq
+    GuiName              "IPhO Question"
+    Within               iphopart
+    LabelString          "\Alph{iphopart}.\arabic{iphoq}"
+End
+
+AddToPreamble
+    \RequirePackage{ipho_olympiad_style}
+    % LyX writes arguments before the paragraph text, so the row takes (points)(criteria)
+    \providecommand{\iphomarkrow}[2]{\iphomarkitem{#2}{#1}}
+EndPreamble
+
+Style IPhO_Title
+    Category              IPhO_Exam
+    Margin                Dynamic
+    LatexType             Command
+    LatexName             iphoTitle
+    NextNoIndent          1
+    TopSep                0.5
+    BottomSep             0.8
+    Align                 Center
+    LabelType             No_Label
+    Font
+        Series            Bold
+        Size              Huge
+        Color             blue
+    EndFont
+End
+
+Style IPhO_Part
+    Category              IPhO_Exam
+    Margin                Dynamic
+    LatexType             Command
+    LatexName             iphoPart
+    LabelCounter          iphopart
+    NextNoIndent          1
+    TopSep                0.8
+    BottomSep             0.4
+    Align                 Block
+    LabelType             Static
+    LabelString           "- \theiphopart חלק"
+    LabelSep              x
+    Font
+        Series            Bold
+        Size              Large
+        Color             blue
+    EndFont
+    LabelFont
+        Series            Bold
+        Size              Large
+        Color             blue
+    EndFont
+End
+
+Style Question_Box
+    Category              IPhO_Exam
+    Margin                First_Dynamic
+    LatexType             Command
+    LatexName             iphoqbox
+    LabelCounter          iphoq
+    NextNoIndent          1
+    ParSkip               0.4
+    TopSep                0.5
+    BottomSep             0.5
+    ParSep                0.3
+    Align                 Block
+    LabelType             Static
+    LabelString           ":[\theiphoq] שאלה"
+    LabelSep              x
+    LabelFont
+        Series            Bold
+        Color             blue
+    EndFont
+    Argument 1
+        LabelString       "מספר סעיף מותאם"
+        Tooltip           "השאר ריק למספור אוטומטי A.1, A.2"
+        PassThru          1
+    EndArgument
+    Argument 2
+        LabelString       "ניקוד"
+        Tooltip           "הכנס מספר בלבד (או השאר ריק ל-0 באדום)"
+        Mandatory         1
+        AutoInsert        1
+        PassThru          1
+    EndArgument
+End
+
+Style Question_Block
+    Category              IPhO_Exam
+    Margin                First_Dynamic
+    LatexType             Environment
+    LatexName             iphoqblock
+    LabelCounter          iphoq
+    NextNoIndent          1
+    ParSkip               0.4
+    TopSep                0.5
+    BottomSep             0.5
+    ParSep                0.3
+    Align                 Block
+    LabelType             Static
+    LabelString           ":[\theiphoq] שאלה (מורחבת)"
+    LabelSep              x
+    LabelFont
+        Series            Bold
+        Color             blue
+    EndFont
+    Argument 1
+        LabelString       "מספר סעיף מותאם"
+        Tooltip           "השאר ריק למספור אוטומטי A.1, A.2"
+        PassThru          1
+    EndArgument
+    Argument 2
+        LabelString       "ניקוד"
+        Tooltip           "הכנס מספר בלבד (או השאר ריק ל-0 באדום)"
+        Mandatory         1
+        AutoInsert        1
+        PassThru          1
+    EndArgument
+End
+
+Style IPhO_Solution
+    Category              IPhO_Exam
+    Margin                First_Dynamic
+    LatexType             Environment
+    LatexName             iphoSolution
+    NextNoIndent          1
+    TopSep                0.4
+    BottomSep             0.3
+    Align                 Block
+    LabelType             Static
+    LabelString           ":[\theiphoq] פתרון סעיף"
+    LabelSep              x
+    LabelFont
+        Series            Bold
+        Color             blue
+    EndFont
+End
+
+# ---------------------------------------------------------------------------------------------
+# Marking scheme (rubric table)
+#   Insert > Custom Insets > IPhO Marking Scheme. Inside the inset, every paragraph is one table
+#   row:  "Mark Section" = a section row (e.g. a solution method), "Mark Item" = a criterion whose
+#   points go in its argument. Use these two paragraph styles only inside the inset.
+#   Exported as  \begin{iphomarkingscheme} ... \iphomarksection{..} \iphomarkrow{pts}{criterion}
+# ---------------------------------------------------------------------------------------------
+InsetLayout Flex:IPhO_Marking_Scheme
+    LyXType               custom
+    LatexType             Environment
+    LatexName             iphomarkingscheme
+    Decoration            Classic
+    LabelString           "מחוון"
+    MultiPar              true
+    CustomPars            true
+    ForcePlain            false
+    Font
+        Color             red
+    EndFont
+End
+
+Style Mark_Item
+    Category              IPhO_Exam
+    Margin                First_Dynamic
+    LatexType             Command
+    LatexName             iphomarkrow
+    NextNoIndent          1
+    TopSep                0.2
+    BottomSep             0.2
+    Align                 Block
+    LabelType             Static
+    LabelString           "קריטריון"
+    LabelSep              x
+    LabelFont
+        Series            Bold
+        Color             red
+    EndFont
+    Argument 1
+        LabelString       "ניקוד"
+        Tooltip           "ניקוד הקריטריון (מספר בלבד)"
+        Mandatory         1
+        AutoInsert        1
+        PassThru          1
+    EndArgument
+End
+
+Style Mark_Section
+    Category              IPhO_Exam
+    Margin                Dynamic
+    LatexType             Command
+    LatexName             iphomarksection
+    NextNoIndent          1
+    TopSep                0.3
+    BottomSep             0.2
+    Align                 Center
+    LabelType             No_Label
+    Font
+        Series            Bold
+        Color             red
+    EndFont
+End

@@ -1,0 +1,106 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{russian_problems}[2026/11/09 v1.0 Russian Physics Olympiad Pipeline — Project-Specific Overlay]
+
+% =============================================================================
+% russian_problems.sty
+% =============================================================================
+% PURPOSE
+%   Single-entry-point package for the Russian Physics Olympiad translation
+%   pipeline (xy.pho.rs → Hebrew XeLaTeX).  It loads the three generic style
+%   packages and adds macros that are specific to this project's pipeline
+%   workflow (freestyle-solution warning, translation notes).
+%
+% ARCHITECTURE
+%   Generic / competition-agnostic packages (suitable for any IPhO document):
+%     hebrew_settings.sty     — Polyglossia/Babel RTL font configuration
+%     physics_macros.sty      — Physics & math macros (vectors, units, etc.)
+%     ipho_olympiad_style.sty — IPhO layout, headers, point engine, rubrics
+%
+%   Pipeline-specific content lives HERE (this file only):
+%     \iphofreestylewarning   — Warning box for unofficial/translated solutions
+%     \rptransnote            — Inline translator's note with Hebrew label
+%     \transnote              — Backward-compat alias for \rptransnote
+%
+% MAINTENANCE
+%   • To add content that belongs to ALL IPhO documents (any language/comp),
+%     edit ipho_olympiad_style.sty or physics_macros.sty.
+%   • To add content specific to this Russian→Hebrew pipeline, edit THIS file.
+%   • When bumping a version, update the date in \ProvidesPackage above AND
+%     the date guard in the \RequirePackage[date]{ipho_olympiad_style} call.
+%   • See styles/README.md for the full macro inventory and sync guide.
+%
+% DATE:    2026/11/09
+% VERSION: v1.0
+% =============================================================================
+
+% ----- Load the generic style chain -----
+\RequirePackage{physics_macros}
+\RequirePackage{ipho_olympiad_style}[2026/11/09]
+\RequirePackage{hebrew_settings}
+
+% =============================================================================
+% Section RP-1: Freestyle Solution Warning Box
+% =============================================================================
+% \iphofreestylewarning  (optional argument: extra note text)
+%
+% Renders a prominent red warning box to flag solutions that were written
+% independently by the translator (no official solution was published for
+% this problem).  Pipeline code injects this macro after \iphoTitle{...}
+% in solution documents where freestyle_solution == true.
+%
+% Usage:
+%   \iphofreestylewarning            % standard warning
+%   \iphofreestylewarning[extra...]  % warning with an appended note
+
+\definecolor{freestylered}{RGB}{185, 28, 28}
+\definecolor{freestylebg}{RGB}{254, 242, 242}
+
+\ifluatex
+    \NewDocumentCommand{\iphofreestylewarning}{o}{%
+        \par\vspace{0.3cm}\noindent
+        \begin{lrbox}{\qboxsavebox}%
+            \begin{minipage}[c]{\dimexpr\linewidth - 2\fboxrule - 2\fboxsep\relax}%
+                \pardir TRT\textdir TRT\raggedleft\noindent\ignorespaces
+                {\large\bfseries\color{freestylered} \texthebrew{שימו לב: פתרון בלתי רשמי — נכתב עצמאית על ידי המתרגם}}\\[3pt]
+                {\small \texthebrew{עבור בעיה זו לא פורסם פתרון רשמי או מחוון ניקוד באתר התחרות. הפתרון המוצג להלן חובר באופן עצמאי על בסיס נוסח השאלה בלבד, ועשוי להכיל גישות שונות או אי-דיוקים ביחס לכוונת מחברי הבעיה.}}%
+                \IfValueT{#1}{\par\vspace{2pt}{\small #1}}%
+            \end{minipage}%
+        \end{lrbox}%
+        {\pardir TLT\textdir TLT\fcolorbox{freestylered}{freestylebg}{\usebox{\qboxsavebox}}}\par\vspace{0.3cm}%
+    }
+\else
+    \NewDocumentCommand{\iphofreestylewarning}{o}{%
+        \par\vspace{0.3cm}\noindent
+        \begin{lrbox}{\qboxsavebox}%
+            \begin{minipage}[c]{\dimexpr\linewidth - 2\fboxrule - 2\fboxsep\relax}%
+                \setRTL\raggedleft\noindent\ignorespaces
+                {\large\bfseries\color{freestylered} \texthebrew{שימו לב: פתרון בלתי רשמי — נכתב עצמאית על ידי המתרגם}}\\[3pt]
+                {\small \texthebrew{עבור בעיה זו לא פורסם פתרון רשמי או מחוון ניקוד באתר התחרות. הפתרון המוצג להלן חובר באופן עצמאי על בסיס נוסח השאלה בלבד, ועשוי להכיל גישות שונות או אי-דיוקים ביחס לכוונת מחברי הבעיה.}}%
+                \IfValueT{#1}{\par\vspace{2pt}{\small #1}}%
+            \end{minipage}%
+        \end{lrbox}%
+        \noindent\hbox to \linewidth{\beginL\fcolorbox{freestylered}{freestylebg}{\usebox{\qboxsavebox}}\endL}\par\vspace{0.3cm}%
+    }
+\fi
+
+% =============================================================================
+% Section RP-2: Translator's Inline Note
+% =============================================================================
+% \rptransnote{<text>}
+%
+% Inserts a visually distinct inline note written by the translator, labelled
+% "הערת תרגום" (translation note) in red.  This is specific to the Russian→
+% Hebrew pipeline and should NOT live in the generic physics_macros.sty.
+%
+% \transnote is provided as a backward-compatible alias so that existing
+% generated .tex files (which contain \transnote{...}) continue to compile
+% without modification.
+
+\newcommand{\rptransnote}[1]{%
+    \par\vspace{2mm}\noindent
+    \textcolor{notered}{\textbf{[הערת תרגום: #1]}}%
+    \par\vspace{2mm}%
+}
+
+% Backward-compatible alias — do NOT rename in generated documents.
+\providecommand{\transnote}[1]{\rptransnote{#1}}

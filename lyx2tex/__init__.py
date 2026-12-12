@@ -1,0 +1,1 @@
+# LyX → LaTeX converter.

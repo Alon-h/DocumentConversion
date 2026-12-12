@@ -1,0 +1,60 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{olympiad_review}
+
+\reviewtitle{Elasticity Mini-Review}
+\reviewsubtitle{Canonical English Review Test}
+\revieworg{Israeli Physics Olympiad}
+
+\begin{document}
+\makereviewtitle
+
+An introductory note placing \textcolor{blue}{summary prerequisites} before the table of contents.
+
+\begin{remarkbox}{Notation Overview}
+Latin indices $i, j \in \{1,2,3\}$ follow summation convention.
+\end{remarkbox}
+
+\tableofcontents
+
+\section{Stress and Strain}\label{sec:stress}
+Linear elasticity relates stress $\sigma$ and strain $\varepsilon$.\footnote{Valid for small deformations.}
+
+\begin{summarybox}{Core Relations}
+Hooke's law: $\sigma = E \varepsilon$.
+\end{summarybox}
+
+\begin{examplebox}[label=ex:rod]{Stretched Wire}
+A wire of length $L$ stretches by $\Delta L = \frac{FL}{EA}$.
+\end{examplebox}
+
+\begin{ideabox}{Dimensional Analysis}
+Young's modulus $E$ has units of pressure (Pa).
+\end{ideabox}
+
+\begin{warningbox}{Sign Convention}
+Tension is positive; compression is negative.
+\end{warningbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\draw[->, thick] (0,0) -- (2.5,0) node[right] {$x$};
+\draw[thick, fill=mylightblue] (0,0.2) rectangle (2.0,0.6);
+\end{tikzpicture}
+\caption{Beam schematic}\label{fig:beam}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Elastic Moduli}\label{tab:moduli}
+\begin{tabular}{|c|c|}
+\hline
+Material & $E$ (GPa) \\
+\hline
+Steel & 200 \\
+Aluminum & 70 \\
+\hline
+\end{tabular}
+\end{table}
+
+\end{document}

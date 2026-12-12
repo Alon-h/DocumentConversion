@@ -1,0 +1,244 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{olympiad_review}[2026/11/28 v1.1 Olympiad Review & Reference Guide Styling]
+
+% --- Package Options ---
+\newif\if@olympiad@hebrew
+\@olympiad@hebrewfalse
+\DeclareOption{hebrew}{\@olympiad@hebrewtrue}
+\DeclareOption{rtl}{\@olympiad@hebrewtrue}
+\DeclareOption*{\PackageWarning{olympiad_review}{Unknown option `\CurrentOption'}}
+\ProcessOptions\relax
+
+% --- Engine / Font Primitives (pdfTeX vs XeTeX/LuaTeX) ---
+\RequirePackage{iftex}
+\ifPDFTeX
+    \RequirePackage[utf8]{inputenc}
+    \RequirePackage[T1]{fontenc}
+    \RequirePackage{lmodern}
+\fi
+
+% --- Page Geometry ---
+\RequirePackage[margin=2.2cm, headheight=15pt]{geometry}
+
+% --- Core Math, Tables, Layout, and Graphics ---
+\RequirePackage{amsmath, amssymb, amsthm, mathtools}
+\RequirePackage{bm}
+\RequirePackage{booktabs, array}
+\RequirePackage{float}
+\RequirePackage{parskip}
+\RequirePackage[shortlabels]{enumitem}
+\RequirePackage{xcolor}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, patterns, calc}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{breakable}
+
+% --- Color Palette (Unified Olympiad Blue + Kevin Zhou-inspired Box Accents) ---
+\definecolor{iphoblue}{RGB}{0, 75, 135}
+\definecolor{myblue}{RGB}{29, 78, 216}
+\definecolor{mylightblue}{RGB}{235, 243, 255}
+\definecolor{mygreen}{RGB}{5, 120, 85}
+\definecolor{mylightgreen}{RGB}{236, 250, 244}
+\definecolor{myred}{RGB}{210, 35, 35}
+\definecolor{mylightred}{RGB}{254, 238, 238}
+\definecolor{mypurple}{RGB}{107, 33, 168}
+\definecolor{mylightpurple}{RGB}{247, 240, 255}
+\definecolor{mygray}{RGB}{90, 102, 120}
+\definecolor{mydark}{RGB}{20, 30, 48}
+
+% --- Typography & Section Styling ---
+\if@olympiad@hebrew
+    \linespread{1.08}
+\else
+    \linespread{1.05}
+    \setlist[itemize]{leftmargin=20pt}
+    \setlist[enumerate]{leftmargin=22pt}
+\fi
+
+\titleformat{\section}{\Large\bfseries\color{iphoblue}}{\thesection}{0.7em}{}[\vspace{2pt}\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{mydark}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{iphoblue}}{\thesubsubsection}{0.5em}{}
+
+% Make math bold inside bold headers safely
+\g@addto@macro\bfseries{\boldmath}
+
+% --- Review Metadata & Headers/Footers ---
+\newcommand{\reviewtitle}[1]{\def\revTitle{#1}}
+\newcommand{\reviewsubtitle}[1]{\def\revSubtitle{#1}}
+\newcommand{\revieworg}[1]{\def\revOrg{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\if@olympiad@hebrew
+    \reviewtitle{סקירה בפיזיקה}
+    \reviewsubtitle{מדריך עזר וסקירה עצמאית לאולימפיאדה}
+    \revieworg{משלחת ישראל לאולימפיאדה בפיזיקה}
+    \rhead{\small\textcolor{mygray}{\revOrg}}
+    \lhead{\small\textcolor{mygray}{\revTitle}}
+    \newcommand{\makereviewtitle}{%
+        \begin{center}
+            {\LARGE\bfseries\color{iphoblue} \revTitle}\\[6pt]
+            {\normalsize\color{mygray} \revSubtitle}
+        \end{center}
+        \vspace{0.3em}
+    }
+\else
+    \reviewtitle{Physics Review}
+    \reviewsubtitle{Self-Contained Olympiad Review \& Reference Guide}
+    \revieworg{Israeli Physics Olympiad}
+    \lhead{\small\textcolor{mygray}{\revOrg}}
+    \rhead{\small\textcolor{mygray}{\revTitle}}
+    \newcommand{\makereviewtitle}{%
+        \begin{center}
+            {\LARGE\bfseries\color{iphoblue} \revTitle}\\[5pt]
+            {\normalsize\itshape\color{mygray} \revSubtitle}
+        \end{center}
+        \vspace{0.3em}
+    }
+\fi
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Reusable Review Box Environments (Breakable, Auto-Numbered & Referenceable via \label/\ref) ---
+\if@olympiad@hebrew
+    \ifLuaTeX
+        % Clear hanging section afterheading mode so LuaTeX tcolorboxes are placed within margins:
+        \let\olympiad@orig@tcolorbox\tcolorbox
+        \def\tcolorbox{%
+            \if@nobreak
+                \leavevmode\par\vspace{-\baselineskip}%
+            \fi
+            \olympiad@orig@tcolorbox
+        }
+        % Ensure broken box parts also align within margins under LuaTeX RTL:
+        \RequirePackage{etoolbox}
+        \patchcmd{\tcb@split@first}
+            {\let\tcb@before@first=\@empty}
+            {\def\tcb@before@first{\par\textdir TLT\noindent}}
+            {}{}
+        \patchcmd{\tcb@split@first}
+            {\let\tcb@before@middle=\@empty}
+            {\def\tcb@before@middle{\par\textdir TLT\noindent}}
+            {}{}
+        \patchcmd{\tcb@split@first}
+            {\let\tcb@before@last=\@empty}
+            {\def\tcb@before@last{\par\textdir TLT\noindent}}
+            {}{}
+        \patchcmd{\tcb@split@first}
+            {\let\tcb@after@last=\par}
+            {\def\tcb@after@last{\par\pardir TRT\textdir TRT}}
+            {}{}
+        \tcbset{reviewboxstyle/.style={
+            breakable,
+            before={\par\textdir TLT\noindent},
+            after={\par\pardir TRT\textdir TRT},
+            before upper={\textdir TRT\pardir TRT\bodydir TRT},
+            before title={\textdir TRT\pardir TRT\bodydir TRT},
+            boxrule=0.7pt, arc=2.5pt,
+            top=5pt, bottom=5pt, left=8pt, right=8pt
+        }}
+    \else
+        \tcbset{reviewboxstyle/.style={
+            breakable,
+            halign title=flush right,
+            boxrule=0.7pt, arc=2.5pt,
+            top=5pt, bottom=5pt, left=8pt, right=8pt
+        }}
+    \fi
+
+    \newtcolorbox{summarybox}[2][]{
+        reviewboxstyle,
+        colback=mylightblue, colframe=iphoblue,
+        fonttitle=\bfseries, title={#2}, #1
+    }
+
+    \newtcolorbox[auto counter, number within=section]{examplebox}[2][]{
+        reviewboxstyle,
+        colback=mylightgreen!55, colframe=mygreen,
+        fonttitle=\bfseries, title={דוגמה~\thetcbcounter: #2}, #1
+    }
+
+    \newtcolorbox[auto counter]{ideabox}[2][]{
+        reviewboxstyle,
+        colback=mylightblue!65, colframe=myblue,
+        fonttitle=\bfseries, title={רעיון~\thetcbcounter: #2}, #1
+    }
+
+    \newtcolorbox[auto counter]{remarkbox}[2][]{
+        reviewboxstyle,
+        colback=mylightpurple!65, colframe=mypurple,
+        fonttitle=\bfseries, title={הערה~\thetcbcounter: #2}, #1
+    }
+
+    \newtcolorbox[auto counter]{warningbox}[2][]{
+        reviewboxstyle,
+        colback=mylightred!65, colframe=myred,
+        fonttitle=\bfseries, title={אזהרה~\thetcbcounter: #2}, #1
+    }
+\else
+    \tcbset{reviewboxstyle/.style={
+        breakable,
+        boxrule=0.7pt, arc=2.5pt,
+        top=5pt, bottom=5pt, left=8pt, right=8pt
+    }}
+
+    \newtcolorbox{summarybox}[2][]{
+        reviewboxstyle,
+        colback=mylightblue, colframe=iphoblue,
+        fonttitle=\bfseries, title={#2}, #1
+    }
+
+    \newtcolorbox[auto counter, number within=section]{examplebox}[2][]{
+        reviewboxstyle,
+        colback=mylightgreen!55, colframe=mygreen,
+        fonttitle=\bfseries, title={Example~\thetcbcounter: #2}, #1
+    }
+
+    \newtcolorbox[auto counter]{ideabox}[2][]{
+        reviewboxstyle,
+        colback=mylightblue!65, colframe=myblue,
+        fonttitle=\bfseries, title={Idea~\thetcbcounter: #2}, #1
+    }
+
+    \newtcolorbox[auto counter]{remarkbox}[2][]{
+        reviewboxstyle,
+        colback=mylightpurple!65, colframe=mypurple,
+        fonttitle=\bfseries, title={Remark~\thetcbcounter: #2}, #1
+    }
+
+    \newtcolorbox[auto counter]{warningbox}[2][]{
+        reviewboxstyle,
+        colback=mylightred!65, colframe=myred,
+        fonttitle=\bfseries, title={Warning~\thetcbcounter: #2}, #1
+    }
+\fi
+
+% --- Core Physics Macros & Helpers ---
+\providecommand{\del}{\partial}
+\providecommand{\grad}{\nabla}
+\providecommand{\curl}{\nabla \times}
+\providecommand{\unitv}[1]{\hat{\bm{#1}}}
+\providecommand{\dd}{\mathrm{d}}
+\providecommand{\en}[1]{%
+    \ifdefined\textenglish
+        \textenglish{#1}%
+    \else\ifdefined\foreignlanguage
+        \foreignlanguage{english}{#1}%
+    \else
+        \textnormal{#1}%
+    \fi\fi
+}
+
+% --- Hyperref (Loaded last in English; deferred in Hebrew until after hebrew_settings) ---
+\if@olympiad@hebrew
+\else
+    \RequirePackage{hyperref}
+    \hypersetup{
+        colorlinks=true,
+        linkcolor=iphoblue,
+        urlcolor=myblue,
+        citecolor=iphoblue
+    }
+\fi

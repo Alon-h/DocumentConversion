@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[hebrew]{olympiad_review}
+\usepackage{hyperref}
+\usepackage{hebrew_settings}
+
+\reviewtitle{סקירה קצרה באלסטיות}
+\reviewsubtitle{בדיקת סגנון סקירה בעברית}
+\revieworg{משלחת ישראל לאולימפיאדה בפיזיקה}
+
+\begin{document}
+\makereviewtitle
+
+מבוא קצר לפני תוכן העניינים עם \textcolor{blue}{מונחי יסוד}.
+
+\begin{remarkbox}{סימונים מוסכמים}
+אינדקסים לטיניים $i, j \in \{1,2,3\}$ מקיימים הסכם סכימה.
+\end{remarkbox}
+
+\tableofcontents
+
+\section{מאמץ ועיבור}\label{sec:stress}
+באלסטיות ליניארית מתקיים קשר ישר בין המאמץ $\sigma$ לעיבור $\varepsilon$.\footnote{תקף לעיבורים קטנים בלבד.}
+
+\begin{summarybox}{נוסחאות מפתח}
+חוק הוק: $\sigma = E \varepsilon$.
+\end{summarybox}
+
+\begin{examplebox}[label=ex:rod]{תיל מתוח}
+תיל באורך $L$ מתארך בשיעור $\Delta L = \frac{FL}{EA}$.
+\end{examplebox}
+
+\begin{ideabox}{אנליזה ממדית}
+למודול יאנג $E$ יחידות של לחץ (\en{Pa}).
+\end{ideabox}
+
+\begin{warningbox}{קונבנציית סימנים}
+מתיחה היא חיובית ולחיצה היא שלילית.
+\end{warningbox}
+
+\begin{figure}[htbp]
+\centering
+{\selectlanguage{english}
+\begin{tikzpicture}
+\draw[->, thick] (0,0) -- (2.5,0) node[right] {$x$};
+\draw[thick, fill=mylightblue] (0,0.2) rectangle (2.0,0.6);
+\end{tikzpicture}}
+\caption{תרשים קורה}\label{fig:beam_he}
+\end{figure}
+
+\end{document}
