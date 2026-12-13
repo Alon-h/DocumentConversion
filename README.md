@@ -159,7 +159,7 @@ This installs `templates/DocumentConversion_BuildingBlocks.dotx` into `%APPDATA%
 To support a new simple `.sty` package + custom `.docx` template without editing any Python code:
 
 1. Create a `.docx` template defining your Word Table Styles (for 2-row titled boxes) and/or Word Paragraph Styles.
-2. Create `<name>.yaml` in `styles/` (or alongside your document, or in a folder listed in `DOCCONV_STYLES_DIR`) following [custom_style.yaml.example](file:///C:/Users/Alon/scripts/DocumentConversion/styles/custom_style.yaml.example):
+2. Create `<name>.yaml` in `styles/` (or alongside your document, or in a folder listed in `DOCCONV_STYLES_DIR`) following [custom_style.yaml.example](styles/custom_style.yaml.example):
    ```yaml
    name: lab_notes
    latex_package: lab_notes
