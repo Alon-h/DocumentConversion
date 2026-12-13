@@ -6,13 +6,13 @@ and Marking Scheme / Rubric tables).
 
 import unittest
 
-from DocumentConversion.ipho.styles import (
+from DocumentConversion.custom_styles.ipho.styles import (
     parse_points, format_points_label, format_part_points, part_number_to_letter
 )
-from DocumentConversion.ipho.tex2docx import preprocess_ipho_tex, patch_ipho_docx_xml
-from DocumentConversion.ipho.docx2tex import postprocess_ipho_tex_from_docx
-from DocumentConversion.ipho.lyx2tex import clean_ipho_lyx_exported_tex
-from DocumentConversion.ipho.tex2lyx import postprocess_ipho_lyx
+from DocumentConversion.custom_styles.ipho.tex2docx import preprocess_ipho_tex, patch_ipho_docx_xml
+from DocumentConversion.custom_styles.ipho.docx2tex import postprocess_ipho_tex_from_docx
+from DocumentConversion.custom_styles.ipho.lyx2tex import clean_ipho_lyx_exported_tex
+from DocumentConversion.custom_styles.ipho.tex2lyx import postprocess_ipho_lyx
 
 
 class TestIPhOStyles(unittest.TestCase):

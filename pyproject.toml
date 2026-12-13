@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "document-conversion"
+version = "0.6.0"
+description = "Four-way document conversion between LaTeX, LyX, Microsoft Word (.docx), and Markdown (+ PDF export) with bilingual RTL/LTR and customizable template support."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "lxml>=4.9",
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+docconv = "DocumentConversion.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"DocumentConversion.converters.docx2tex" = ["docx2tex_filter.lua"]

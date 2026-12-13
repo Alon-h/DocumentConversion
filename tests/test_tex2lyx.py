@@ -3,13 +3,13 @@ Unit tests for tex2lyx converter and postprocessing logic.
 """
 
 import unittest
-from DocumentConversion.tex2lyx.converter import (
+from DocumentConversion.converters.tex2lyx.converter import (
     _fix_lyx_header,
     _fix_lyx_body,
     _preprocess_tex_for_tex2lyx,
     _convert_preamble_title,
 )
-from DocumentConversion.ipho.tex2lyx import postprocess_ipho_lyx
+from DocumentConversion.custom_styles.ipho.tex2lyx import postprocess_ipho_lyx
 
 
 class TestTex2LyxConverter(unittest.TestCase):

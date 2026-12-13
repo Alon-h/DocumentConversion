@@ -4,8 +4,8 @@ Unit tests for Olympiad Review (olympiad_review.sty v1.1) conversion handlers.
 
 import unittest
 
-from DocumentConversion.review.tex2docx import preprocess_review_tex, patch_review_docx_xml
-from DocumentConversion.review.docx2tex import postprocess_review_tex_from_docx
+from DocumentConversion.custom_styles.review.tex2docx import preprocess_review_tex, patch_review_docx_xml
+from DocumentConversion.custom_styles.review.docx2tex import postprocess_review_tex_from_docx
 
 
 class TestReviewStyles(unittest.TestCase):

@@ -1,0 +1,22 @@
+# Example Declarative Custom Style for DocumentConversion
+# Rename a copy of this file to `styles/<style_name>.yaml` and create a matching
+# `templates/<template_name>.docx` with those Word Table Styles / Paragraph Styles.
+#
+# name: lab_notes
+# latex_package: lab_notes
+# template: template_lab_notes_{lang}.docx   # or template_lab_notes.docx
+#
+# boxes:
+#   - latex_env: theorembox               # matches \begin{theorembox}{Title}...\end{theorembox}
+#     word_table_style: Lab_TheoremBox    # Word Table Style in your .docx template
+#     has_title: true
+#     numbered: true
+#     within_section: true
+#     title_prefix_en: "Theorem"
+#     title_prefix_he: "משפט"
+#
+# paragraphs:
+#   - latex_cmd: keypoint                 # matches \keypoint{Important takeaway}
+#     word_style: Lab_KeyPoint            # Word Paragraph Style in your .docx template
+#   - latex_env: abstractnote             # matches \begin{abstractnote}...\end{abstractnote}
+#     word_style: Lab_AbstractNote

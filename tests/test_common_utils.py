@@ -3,14 +3,14 @@ Unit tests for DocumentConversion common utilities.
 """
 
 import unittest
-from DocumentConversion.common.bidi import is_rtl_language, contains_rtl_chars
-from DocumentConversion.common.templates import get_twips, extract_margins, calculate_text_width_pt
-from DocumentConversion.common.tex_utils import (
+from DocumentConversion.core.bidi import is_rtl_language, contains_rtl_chars
+from DocumentConversion.core.templates import get_twips, extract_margins, calculate_text_width_pt
+from DocumentConversion.core.tex_utils import (
     replace_lyx_symbols, sanitize_pandoc_unsupported_math, extract_textcolor_spans,
     clean_path_quotes, fix_latex
 )
-from DocumentConversion.common.images import resolve_image_paths
-from DocumentConversion.common.numbering import resolve_numbering
+from DocumentConversion.core.images import resolve_image_paths
+from DocumentConversion.core.numbering import resolve_numbering
 
 
 class TestCommonUtils(unittest.TestCase):
@@ -81,7 +81,7 @@ class TestCommonUtils(unittest.TestCase):
         self.assertIn(r"% \usepackage{esint}", res)
 
     def test_inject_text_colors_exact_spans(self):
-        from DocumentConversion.tex2docx.postprocessor import inject_text_colors
+        from DocumentConversion.converters.tex2docx.postprocessor import inject_text_colors
         xml = '<w:r><w:t xml:space="preserve">important message</w:t></w:r>'
         res = inject_text_colors(xml, [("blue", "important message")])
         self.assertIn('<w:color w:val="0000FF"/>', res)

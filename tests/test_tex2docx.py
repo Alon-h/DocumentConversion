@@ -7,20 +7,20 @@ import os
 import tempfile
 import unittest
 
-from DocumentConversion.common.bidi import (
+from DocumentConversion.core.bidi import (
     add_bidi_to_paragraphs,
     add_rtl_to_runs,
     strip_stray_bidi_for_ltr,
 )
-from DocumentConversion.common.tex_utils import (
+from DocumentConversion.core.tex_utils import (
     expand_physics_macros,
     transform_math_only,
     replace_latex_command,
 )
-from DocumentConversion.common.templates import select_smart_template, needs_numbered_section_template
-from DocumentConversion.common.numbering import resolve_numbering
-from DocumentConversion.tex2docx.preprocessor import preprocess_tex, clean_standalone_tex
-from DocumentConversion.tex2docx.postprocessor import (
+from DocumentConversion.core.templates import select_smart_template, needs_numbered_section_template
+from DocumentConversion.core.numbering import resolve_numbering
+from DocumentConversion.converters.tex2docx.preprocessor import preprocess_tex, clean_standalone_tex
+from DocumentConversion.converters.tex2docx.postprocessor import (
     inject_text_colors,
     inject_inline_toc,
     inject_universal_fields,
@@ -161,7 +161,8 @@ See \eqref{eq:e}.
         self.assertTrue(t_en.endswith("template_english.docx"))
 
         t_simple = select_smart_template(simple_tex, lang="english", style="general", explicit_template="auto")
-        self.assertIsNone(t_simple)
+        self.assertIsNotNone(t_simple)
+        self.assertTrue(t_simple.endswith("template_english.docx"))
 
         t_none = select_smart_template(numbered_tex, lang="english", style="general", explicit_template="none")
         self.assertIsNone(t_none)

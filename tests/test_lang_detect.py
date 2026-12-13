@@ -7,7 +7,7 @@ import tempfile
 import unittest
 import zipfile
 
-from DocumentConversion.common.lang_detect import (
+from DocumentConversion.core.lang_detect import (
     detect_tex_language,
     detect_lyx_language,
     detect_docx_language,

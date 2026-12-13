@@ -13,12 +13,12 @@ import tempfile
 import unittest
 
 from DocumentConversion.config import STYLES_DIR
-from DocumentConversion.tex2docx.converter import convert as tex2docx_convert
-from DocumentConversion.docx2tex.converter import convert as docx2tex_convert
-from DocumentConversion.tex2lyx.converter import convert as tex2lyx_convert
-from DocumentConversion.lyx2tex.converter import convert as lyx2tex_convert
-from DocumentConversion.tex2md.converter import convert as tex2md_convert
-from DocumentConversion.md2tex.converter import convert as md2tex_convert
+from DocumentConversion.converters.tex2docx.converter import convert as tex2docx_convert
+from DocumentConversion.converters.docx2tex.converter import convert as docx2tex_convert
+from DocumentConversion.converters.tex2lyx.converter import convert as tex2lyx_convert
+from DocumentConversion.converters.lyx2tex.converter import convert as lyx2tex_convert
+from DocumentConversion.converters.tex2md.converter import convert as tex2md_convert
+from DocumentConversion.converters.md2tex.converter import convert as md2tex_convert
 
 FIX_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 

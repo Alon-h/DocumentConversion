@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 import zipfile
-from DocumentConversion.docx2tex.converter import (
+from DocumentConversion.converters.docx2tex.converter import (
     _fix_math,
     _fix_unicode_math,
     _fix_hebrew,

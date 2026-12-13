@@ -8,31 +8,31 @@ Tier 1 Unit Tests for Markdown (.md) hub adapters:
 
 import unittest
 
-from DocumentConversion.common.lang_detect import detect_md_language, detect_style_from_text
-from DocumentConversion.ipho.tex2md import (
+from DocumentConversion.core.lang_detect import detect_md_language, detect_style_from_text
+from DocumentConversion.custom_styles.ipho.tex2md import (
     extract_ipho_metadata,
     preprocess_ipho_tex_for_md,
     postprocess_ipho_md,
 )
-from DocumentConversion.ipho.md2tex import (
+from DocumentConversion.custom_styles.ipho.md2tex import (
     preprocess_ipho_md,
     postprocess_ipho_tex_from_md,
 )
-from DocumentConversion.review.tex2md import (
+from DocumentConversion.custom_styles.review.tex2md import (
     preprocess_review_tex_for_md,
     postprocess_review_md,
 )
-from DocumentConversion.review.md2tex import (
+from DocumentConversion.custom_styles.review.md2tex import (
     preprocess_review_md,
     postprocess_review_tex_from_md,
 )
-from DocumentConversion.tex2md.converter import (
+from DocumentConversion.converters.tex2md.converter import (
     _build_markdown_toc,
     _extract_display_math_and_remaining_labels,
     _compute_labels_and_refs,
     _unescape_pandoc_prose,
 )
-from DocumentConversion.md2tex.converter import (
+from DocumentConversion.converters.md2tex.converter import (
     _parse_yaml_frontmatter,
     _preprocess_common_md,
     _build_preamble,

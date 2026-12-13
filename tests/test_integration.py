@@ -27,13 +27,13 @@ from lxml import etree
 from DocumentConversion.config import (
     LYX_EXPORT_FORMATS, LYX_PATH, STYLES_DIR, TEMPLATES_DIR,
 )
-from DocumentConversion.tex2docx.converter import convert as tex2docx_convert
-from DocumentConversion.tex2docx.preprocessor import export_standalone_tex
-from DocumentConversion.tex2lyx.converter import convert as tex2lyx_convert
-from DocumentConversion.lyx2tex.converter import convert as lyx2tex_convert
-from DocumentConversion.docx2tex.converter import convert as docx2tex_convert
-from DocumentConversion.tex2md.converter import convert as tex2md_convert
-from DocumentConversion.md2tex.converter import convert as md2tex_convert
+from DocumentConversion.converters.tex2docx.converter import convert as tex2docx_convert
+from DocumentConversion.converters.tex2docx.preprocessor import export_standalone_tex
+from DocumentConversion.converters.tex2lyx.converter import convert as tex2lyx_convert
+from DocumentConversion.converters.lyx2tex.converter import convert as lyx2tex_convert
+from DocumentConversion.converters.docx2tex.converter import convert as docx2tex_convert
+from DocumentConversion.converters.tex2md.converter import convert as tex2md_convert
+from DocumentConversion.converters.md2tex.converter import convert as md2tex_convert
 
 FIX_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 
@@ -296,14 +296,17 @@ class TestIntegrationPipelines(unittest.TestCase):
             src = os.path.join(tmp, "canonical_ipho_he.tex")
             out_docx = os.path.join(tmp, "canonical_ipho_he.docx")
             tex2docx_convert(src, out_docx, lang="auto", style="auto", template_path="auto")
-            doc, _, _, _, _, hdr = _read_docx_xmls(out_docx)
+            doc, styles, _, _, _, hdr = _read_docx_xmls(out_docx)
             for m in _LEFTOVER_MARKERS:
                 self.assertNotIn(m, doc)
-            self.assertIn('w:fill="F7F7F7"', doc)
-            self.assertIn('w:val="D20000"', doc)
-            self.assertIn('w:fill="B91C1C"', doc)
+            self.assertIn('w:tblStyle w:val="IPhO_QuestionBoxTable"', doc)
+            self.assertIn('w:rStyle w:val="IPhO_UnassignedPts"', doc)
+            self.assertIn('w:tblStyle w:val="IPhO_RubricRed"', doc)
             self.assertIn('w:fill="FEE2E2"', doc)
-            self.assertIn("<w:tcMar>", doc)
+            self.assertIn('w:fill="F7F7F7"', styles)
+            self.assertIn('w:val="D20000"', styles)
+            self.assertIn('w:fill="B91C1C"', styles)
+            self.assertIn("<w:tblCellMar>", styles)
             # Header XML invariants
             self.assertIn("Q1-", hdr)
             self.assertIn("<w:tblGrid>", hdr)
@@ -351,12 +354,14 @@ class TestIntegrationPipelines(unittest.TestCase):
             en_src = os.path.join(tmp, "canonical_review_en.tex")
             en_docx = os.path.join(tmp, "review_en.docx")
             tex2docx_convert(en_src, en_docx, lang="auto", style="auto")
-            doc_en, _, _, _, _, hdr_en = _read_docx_xmls(en_docx)
+            doc_en, styles_en, _, _, _, hdr_en = _read_docx_xmls(en_docx)
             for m in _LEFTOVER_MARKERS:
                 self.assertNotIn(m, doc_en)
             self.assertEqual(len(re.findall(r'<w:bidi(?:\s*/>|\s+w:val="(?:1|true)")', doc_en)), 0)
+            for sid in ("Review_SummaryBox", "Review_ExampleBox", "Review_IdeaBox", "Review_RemarkBox", "Review_WarningBox"):
+                self.assertIn(f'w:tblStyle w:val="{sid}"', doc_en)
             for fill in ("004B87", "057855", "1D4ED8", "6B21A8", "D22323"):
-                self.assertIn(f'w:fill="{fill}"', doc_en)
+                self.assertIn(f'w:fill="{fill}"', styles_en)
             self.assertIn("Example 1.1: Stretched Wire", doc_en)
             # TOC placed AFTER title & intro remarkbox
             self.assertLess(doc_en.find("Notation Overview"), doc_en.find("Contents"))
@@ -389,8 +394,10 @@ class TestIntegrationPipelines(unittest.TestCase):
                 tags = [ch.tag.split("}")[-1] for ch in ppr]
                 self.assertLess(tags.index("bidi"), tags.index("spacing"))
             self.assertLess(doc_he.find("סימונים מוסכמים"), doc_he.find("תוכן עניינים"))
+            for sid in ("Review_SummaryBox", "Review_ExampleBox", "Review_IdeaBox", "Review_RemarkBox", "Review_WarningBox"):
+                self.assertIn(f'w:tblStyle w:val="{sid}"', doc_he)
             for fill in ("004B87", "057855", "1D4ED8", "6B21A8", "D22323"):
-                self.assertIn(f'w:fill="{fill}"', doc_he)
+                self.assertIn(f'w:fill="{fill}"', styles_he)
             self.assertIn("דוגמה 1.1: תיל מתוח", doc_he)
             self.assertIn("<w:tblGrid>", hdr_he)
             self.assertIn('w:space="0"', hdr_he)
@@ -659,7 +666,8 @@ status open
             plain_doc = re.sub(r"<[^>]+>", "", doc)
             self.assertIn("= PART_PTS_A", plain_doc)
             self.assertIn("ספרואידים אלקטרוסטטיים ( = PART_PTS_A 0 נקודות)", plain_doc)
-            self.assertIn('w:val="D20000"', doc)
+            self.assertIn('w:rStyle w:val="IPhO_UnassignedPts"', doc)
+            self.assertIn('w:val="D20000"', styles)
             st_root = etree.fromstring(styles.encode("utf-8"))
             self.assertEqual(st_root.xpath('//w:style[@w:styleId="ImageCaption"]/w:pPr/w:jc/@w:val', namespaces={"w": _W_NS}), ["center"])
             self.assertIn("Q2-", hdr)
@@ -928,9 +936,10 @@ status open
 
             md_docx = os.path.join(tmp, "ipho_from_md.docx")
             tex2docx_convert(rt_tex, md_docx, lang="auto", style="auto")
-            doc, _, _, _, _, hdr = _read_docx_xmls(md_docx)
+            doc, styles, _, _, _, hdr = _read_docx_xmls(md_docx)
             self.assertIn("Q1-", hdr)
-            self.assertIn('w:fill="B91C1C"', doc)
+            self.assertIn('w:tblStyle w:val="IPhO_RubricRed"', doc)
+            self.assertIn('w:fill="B91C1C"', styles)
 
             md_lyx = os.path.join(tmp, "ipho_from_md.lyx")
             tex2lyx_convert(rt_tex, md_lyx, lang="auto", style="auto")
