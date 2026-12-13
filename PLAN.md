@@ -1,6 +1,6 @@
 # DocumentConversion — Master Project Plan (Consolidated)
 
-> **Status:** Phases 0–5 Complete & Verified (74/74 Tier 1 unit tests, 28/28 Tier 4 corpus checks, 18/18 regenerated LyX/DOCX PDF builds after `tex2lyx` fixes, universal `docconv.bat` CLI active, legacy `tex2docx` deprecated & archived; Markdown adapter deferred per user request).
+> **Status:** Phases 0–5 Complete & Verified (Four-way conversion across LaTeX/LyX/DOCX/Markdown: 87/87 Tier 1 unit tests, 31/31 Tier 2 & 3 integration/round-trip tests, 14/14 experimental `.md` audits, universal `docconv.bat` CLI v0.3.0, legacy `tex2docx` deprecated & archived).
 > **Core Rule:** Fix all bugs in existing components (**Phase 1**) *before* proceeding to feature parity (**Phase 2**), updated custom styles & templates (**Phase 3**), full automated verification (**Phase 4**), and final delegation / optional extensions (**Phase 5**).
 
 ---

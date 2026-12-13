@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """
-DocumentTranslator — Master CLI for three-way conversion between LaTeX, LyX, and Word.
+DocumentTranslator — Master CLI for four-way conversion between LaTeX, LyX, Word, and Markdown.
 
 Usage:
-    python -m DocumentConversion input_file --to {tex,lyx,docx} [options]
+    python -m DocumentConversion input_file --to {tex,lyx,docx,md} [options]
 
-Routing:
+Routing (via canonical LaTeX hub):
     .tex  -> tex    standalone clean/flattened LaTeX (no Pandoc markers)
     .tex  -> docx   tex2docx converter
     .tex  -> lyx    tex2lyx converter
+    .tex  -> md     tex2md converter
     .lyx  -> tex    lyx2tex converter
     .lyx  -> docx   lyx2tex -> tex2docx  (chained)
+    .lyx  -> md     lyx2tex -> tex2md    (chained)
     .docx -> tex    docx2tex converter
     .docx -> lyx    docx2tex -> tex2lyx  (chained)
+    .docx -> md     docx2tex -> tex2md   (chained)
+    .md   -> tex    md2tex converter
+    .md   -> docx   md2tex -> tex2docx   (chained)
+    .md   -> lyx    md2tex -> tex2lyx    (chained)
 """
 
 import argparse
@@ -31,10 +37,10 @@ if hasattr(sys.stdout, "reconfigure"):
 def main():
     parser = argparse.ArgumentParser(
         prog="DocumentTranslator",
-        description="Three-way conversion between LaTeX, LyX, and Word (DOCX).",
+        description="Four-way conversion between LaTeX, LyX, Word (DOCX), and Markdown.",
     )
-    parser.add_argument("input", help="Input file (.tex, .lyx, or .docx)")
-    parser.add_argument("--to", required=True, choices=["tex", "lyx", "docx"],
+    parser.add_argument("input", help="Input file (.tex, .lyx, .docx, or .md)")
+    parser.add_argument("--to", required=True, choices=["tex", "lyx", "docx", "md", "markdown"],
                         help="Target format")
     parser.add_argument("-o", "--output",
                         help="Output file path (default: same name, new extension)")
@@ -63,12 +69,14 @@ def main():
 
     ext = os.path.splitext(input_path)[1].lower()
     target = args.to.lower()
+    if target == "markdown":
+        target = "md"
 
-    if ext not in (".tex", ".lyx", ".docx"):
-        print(f"Error: unsupported input format '{ext}'. Must be .tex, .lyx, or .docx.")
+    if ext not in (".tex", ".lyx", ".docx", ".md", ".markdown"):
+        print(f"Error: unsupported input format '{ext}'. Must be .tex, .lyx, .docx, or .md.")
         sys.exit(1)
 
-    source_fmt = ext.lstrip(".")
+    source_fmt = "md" if ext in (".md", ".markdown") else ext.lstrip(".")
     if source_fmt == target and source_fmt != "tex":
         print(f"Error: input is already .{target}. Nothing to convert.")
         sys.exit(1)
@@ -101,7 +109,7 @@ def main():
         template_arg = resolved_t
 
     # --- Print header ---
-    print("DocumentTranslator v0.2.0")
+    print("DocumentTranslator v0.3.0")
     print(f"  Input    : {input_path} (.{source_fmt})")
     print(f"  Output   : {output_path} (.{target})")
     lang_note = " (auto)" if args.lang.lower() == "auto" else ""
@@ -175,6 +183,90 @@ def main():
             docx2tex_convert(input_path, intermediate_tex,
                              lang=resolved_lang, style=resolved_style,
                              preamble_path=args.preamble)
+            tex2lyx_convert(intermediate_tex, output_path,
+                            lang=resolved_lang, style=resolved_style)
+        finally:
+            if os.path.exists(intermediate_tex):
+                os.unlink(intermediate_tex)
+
+    elif source_fmt == "tex" and target == "md":
+        from .tex2md.converter import convert as tex2md_convert
+        tex2md_convert(input_path, output_path,
+                       lang=resolved_lang, style=resolved_style,
+                       no_tikz=args.no_tikz, tikz_format=args.tikz_format,
+                       tikz_dpi=args.tikz_dpi)
+
+    elif source_fmt == "lyx" and target == "md":
+        from .lyx2tex.converter import convert as lyx2tex_convert
+        from .tex2md.converter import convert as tex2md_convert
+
+        intermediate_tex = os.path.join(input_dir, f"_dc_tmp_{uid}.tex")
+        try:
+            lyx2tex_convert(input_path, intermediate_tex, style=resolved_style)
+            tex2md_convert(intermediate_tex, output_path,
+                           lang=resolved_lang, style=resolved_style,
+                           no_tikz=args.no_tikz, tikz_format=args.tikz_format,
+                           tikz_dpi=args.tikz_dpi,
+                           extra_search_dirs=[input_dir, out_dir])
+        finally:
+            if os.path.exists(intermediate_tex):
+                os.unlink(intermediate_tex)
+
+    elif source_fmt == "docx" and target == "md":
+        from .docx2tex.converter import convert as docx2tex_convert
+        from .tex2md.converter import convert as tex2md_convert
+
+        os.makedirs(out_dir, exist_ok=True)
+        intermediate_tex = os.path.join(out_dir, f"_dc_tmp_{uid}.tex")
+        try:
+            docx2tex_convert(input_path, intermediate_tex,
+                             lang=resolved_lang, style=resolved_style,
+                             preamble_path=args.preamble)
+            tex2md_convert(intermediate_tex, output_path,
+                           lang=resolved_lang, style=resolved_style,
+                           no_tikz=args.no_tikz, tikz_format=args.tikz_format,
+                           tikz_dpi=args.tikz_dpi,
+                           extra_search_dirs=[input_dir, out_dir])
+        finally:
+            if os.path.exists(intermediate_tex):
+                os.unlink(intermediate_tex)
+
+    elif source_fmt == "md" and target == "tex":
+        from .md2tex.converter import convert as md2tex_convert
+        md2tex_convert(input_path, output_path,
+                       lang=resolved_lang, style=resolved_style,
+                       preamble_path=args.preamble)
+
+    elif source_fmt == "md" and target == "docx":
+        from .md2tex.converter import convert as md2tex_convert
+        from .tex2docx.converter import convert as tex2docx_convert
+
+        os.makedirs(out_dir, exist_ok=True)
+        intermediate_tex = os.path.join(out_dir, f"_dc_tmp_{uid}.tex")
+        try:
+            md2tex_convert(input_path, intermediate_tex,
+                           lang=resolved_lang, style=resolved_style,
+                           preamble_path=args.preamble)
+            tex2docx_convert(intermediate_tex, output_path,
+                             lang=resolved_lang, style=resolved_style,
+                             template_path=template_arg,
+                             no_tikz=args.no_tikz, tikz_format=args.tikz_format,
+                             tikz_dpi=args.tikz_dpi,
+                             extra_search_dirs=[input_dir, out_dir])
+        finally:
+            if os.path.exists(intermediate_tex):
+                os.unlink(intermediate_tex)
+
+    elif source_fmt == "md" and target == "lyx":
+        from .md2tex.converter import convert as md2tex_convert
+        from .tex2lyx.converter import convert as tex2lyx_convert
+
+        os.makedirs(out_dir, exist_ok=True)
+        intermediate_tex = os.path.join(out_dir, f"_dc_tmp_{uid}.tex")
+        try:
+            md2tex_convert(input_path, intermediate_tex,
+                           lang=resolved_lang, style=resolved_style,
+                           preamble_path=args.preamble)
             tex2lyx_convert(intermediate_tex, output_path,
                             lang=resolved_lang, style=resolved_style)
         finally:

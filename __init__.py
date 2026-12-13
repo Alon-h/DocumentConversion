@@ -1,16 +1,14 @@
 """
-DocumentTranslator — Three-way conversion between LaTeX, LyX, and Word (DOCX).
+DocumentTranslator — Four-way conversion between LaTeX, LyX, Word (DOCX), and Markdown.
 
 Supports both English and Hebrew documents, with special handling for
-IPhO-style physics exam questions.
+IPhO-style physics exam questions and Olympiad Review guides.
 
-Conversion routes:
-    .tex → .docx    tex2docx
-    .docx → .tex    docx2tex
-    .lyx → .tex     lyx2tex
-    .tex → .lyx     tex2lyx
-    .lyx → .docx    lyx2tex → tex2docx  (chained)
-    .docx → .lyx    docx2tex → tex2lyx  (chained)
+Conversion routes (via canonical LaTeX hub):
+    .tex  -> .docx / .lyx / .md / clean .tex
+    .lyx  -> .tex  / .docx / .md
+    .docx -> .tex  / .lyx  / .md
+    .md   -> .tex  / .docx / .lyx
 """
 
-__version__ = "0.1.0"
+__version__ = "0.3.0"

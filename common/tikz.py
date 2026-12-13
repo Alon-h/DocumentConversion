@@ -14,7 +14,7 @@ import tempfile
 from .tools import find_latex, find_pdf_to_png, find_pdf_to_svg, pdf_to_png, pdf_to_svg
 
 
-def extract_and_render_tikz(tex, tex_dir, fmt="png", dpi=300):
+def extract_and_render_tikz(tex, tex_dir, fmt="png", dpi=300, output_dir=None):
     r"""Render each tikzpicture environment to PNG or SVG and replace with \includegraphics.
 
     PNG is the default because Word renders PNGs consistently across all versions.
@@ -147,7 +147,9 @@ def extract_and_render_tikz(tex, tex_dir, fmt="png", dpi=300):
                     png_base = os.path.join(tmp, f"_tikz_generated_{idx}")
                     tmp_png = pdf_to_png(png_tool, png_tool_path, pdf_path, png_base, dpi)
                     if tmp_png:
-                        final_png = os.path.join(tex_dir, os.path.basename(tmp_png))
+                        target_dir = output_dir or tex_dir
+                        os.makedirs(target_dir, exist_ok=True)
+                        final_png = os.path.join(target_dir, os.path.basename(tmp_png))
                         shutil.copy(tmp_png, final_png)
                         print(f"  Rendered TikZ {idx} to PNG ({png_tool}) at {dpi} DPI.")
                         return f"\\includegraphics{{{final_png.replace(chr(92), '/')}}}"
@@ -163,7 +165,9 @@ def extract_and_render_tikz(tex, tex_dir, fmt="png", dpi=300):
                     return ""
                 svg_filename = f"_tikz_generated_{idx}.svg"
                 tmp_svg = os.path.join(tmp, svg_filename)
-                final_svg = os.path.join(tex_dir, svg_filename)
+                target_dir = output_dir or tex_dir
+                os.makedirs(target_dir, exist_ok=True)
+                final_svg = os.path.join(target_dir, svg_filename)
                 if pdf_to_svg(svg_tool, svg_tool_path, pdf_path, tmp_svg):
                     shutil.copy(tmp_svg, final_svg)
                     print(f"  Rendered TikZ {idx} to SVG ({svg_tool}).")

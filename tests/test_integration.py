@@ -32,6 +32,8 @@ from DocumentConversion.tex2docx.preprocessor import export_standalone_tex
 from DocumentConversion.tex2lyx.converter import convert as tex2lyx_convert
 from DocumentConversion.lyx2tex.converter import convert as lyx2tex_convert
 from DocumentConversion.docx2tex.converter import convert as docx2tex_convert
+from DocumentConversion.tex2md.converter import convert as tex2md_convert
+from DocumentConversion.md2tex.converter import convert as md2tex_convert
 
 FIX_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 
@@ -40,6 +42,8 @@ _LEFTOVER_MARKERS = (
     "UNNUMMARKERX", "IPHOTITLESTART", "IPHOPARTMARKER", "IPHOQBOXSTART",
     "IPHORUBRICSTART", "REVTITLEMARKER", "REVBOXSTART", "REVBOXBODY", "REVBOXEND",
     "TOCMARKERX",
+    "MDDMATH", "MDANCHOR", "MDREF", "MDCLRSTART", "MDTOC", "MDIPHO", "MDREV",
+    "MD2TEX",
 )
 
 _W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -833,6 +837,183 @@ status open
             self.assertIn("ניסוי 2", lyx)
             self.assertIn(r"\align center", lyx)
             _export_lyx_and_compile_xelatex(self, lyx_p)
+
+    # ------------------------------------------------------------------
+    # Markdown (.md) Integration Tests (tex -> md, md -> tex/docx/lyx)
+    # ------------------------------------------------------------------
+
+    def test_canonical_english_tex_to_md_and_md_to_tex_docx_lyx(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures_to_tmp(tmp, ("canonical_english.tex", "sample_plot.png", "refs.bib", "ieee.csl"))
+            src = os.path.join(tmp, "canonical_english.tex")
+            md_p = os.path.join(tmp, "canonical_english.md")
+            tex2md_convert(src, md_p, lang="auto", style="auto")
+            with open(md_p, encoding="utf-8") as f:
+                md = f.read()
+            for m in _LEFTOVER_MARKERS:
+                self.assertNotIn(m, md)
+            self.assertIn('lang: "en"', md)
+            self.assertEqual(md.count("$$") % 2, 0)
+            self.assertIn("[(1)](#eq:motion)", md)
+            self.assertIn("<!-- toc -->", md)
+            self.assertIn("media/_tikz_generated_0.png", md)
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "media", "_tikz_generated_0.png")))
+
+            # md -> tex -> xelatex
+            rt_tex = os.path.join(tmp, "from_md.tex")
+            md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+            rc, errs, has_pdf = _compile_xelatex(rt_tex)
+            self.assertEqual((rc, errs, has_pdf), (0, [], True))
+
+            # md -> tex -> docx (zero RTL leak)
+            md_docx = os.path.join(tmp, "from_md.docx")
+            tex2docx_convert(rt_tex, md_docx, lang="auto", style="auto")
+            doc, _, _, _, _, _ = _read_docx_xmls(md_docx)
+            self.assertEqual(len(re.findall(r'<w:bidi(?:\s*/>|\s+w:val="(?:1|true)")', doc)), 0)
+
+            # md -> tex -> lyx -> xelatex
+            md_lyx = os.path.join(tmp, "from_md.lyx")
+            tex2lyx_convert(rt_tex, md_lyx, lang="auto", style="auto")
+            _export_lyx_and_compile_xelatex(self, md_lyx)
+
+    def test_canonical_hebrew_tex_to_md_and_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures_to_tmp(tmp, ("canonical_hebrew.tex", "sample_plot.png", "refs.bib", "ieee.csl"))
+            src = os.path.join(tmp, "canonical_hebrew.tex")
+            md_p = os.path.join(tmp, "canonical_hebrew.md")
+            tex2md_convert(src, md_p, lang="auto", style="auto")
+            with open(md_p, encoding="utf-8") as f:
+                md = f.read()
+            for m in _LEFTOVER_MARKERS:
+                self.assertNotIn(m, md)
+            self.assertIn('lang: "he"', md)
+            self.assertNotIn(r"\textenglish", md)
+            self.assertNotIn(r"\RL", md)
+            self.assertIn("> [!ABSTRACT] תקציר", md)
+            self.assertIn("<!-- toc -->", md)
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "media", "_tikz_generated_0.png")))
+
+            rt_tex = os.path.join(tmp, "he_from_md.tex")
+            md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+            rc, errs, has_pdf = _compile_xelatex(rt_tex)
+            self.assertEqual((rc, errs, has_pdf), (0, [], True))
+
+    def test_canonical_ipho_tex_to_md_and_md_to_tex_docx_lyx(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures_to_tmp(tmp, ("canonical_ipho_he.tex", "sample_plot.png"))
+            src = os.path.join(tmp, "canonical_ipho_he.tex")
+            md_p = os.path.join(tmp, "canonical_ipho.md")
+            tex2md_convert(src, md_p, lang="auto", style="auto")
+            with open(md_p, encoding="utf-8") as f:
+                md = f.read()
+            for m in _LEFTOVER_MARKERS:
+                self.assertNotIn(m, md)
+            self.assertIn('style: "ipho"', md)
+            self.assertIn("> [!QUESTION] A.1 (1.5 נק')", md)
+            self.assertIn("#### פתרון סעיף A.1", md)
+            self.assertIn("| מחוון סעיף A.1 | נקודות |", md)
+
+            rt_tex = os.path.join(tmp, "ipho_from_md.tex")
+            md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+            with open(rt_tex, encoding="utf-8") as f:
+                tex = f.read()
+            self.assertIn(r"\iphoTitle{", tex)
+            self.assertIn(r"\iphoPart{", tex)
+            self.assertIn(r"\iphoqbox[A.1]{1.5}", tex)
+            self.assertIn(r"\begin{iphoqblock}[A.2]{2}", tex)
+            self.assertIn(r"\begin{iphoSolution}", tex)
+            self.assertIn(r"\begin{iphomarkingscheme}", tex)
+            rc, errs, has_pdf = _compile_xelatex(rt_tex)
+            self.assertEqual((rc, errs, has_pdf), (0, [], True))
+
+            md_docx = os.path.join(tmp, "ipho_from_md.docx")
+            tex2docx_convert(rt_tex, md_docx, lang="auto", style="auto")
+            doc, _, _, _, _, hdr = _read_docx_xmls(md_docx)
+            self.assertIn("Q1-", hdr)
+            self.assertIn('w:fill="B91C1C"', doc)
+
+            md_lyx = os.path.join(tmp, "ipho_from_md.lyx")
+            tex2lyx_convert(rt_tex, md_lyx, lang="auto", style="auto")
+            _export_lyx_and_compile_xelatex(self, md_lyx)
+
+    def test_canonical_review_en_and_he_tex_to_md_and_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures_to_tmp(tmp, ("canonical_review_en.tex", "canonical_review_he.tex"))
+            for fname, exp_lang in (("canonical_review_en.tex", "en"), ("canonical_review_he.tex", "he")):
+                sub = os.path.join(tmp, exp_lang)
+                os.makedirs(sub, exist_ok=True)
+                src = os.path.join(sub, fname)
+                shutil.copy2(os.path.join(tmp, fname), src)
+                md_p = os.path.join(sub, fname.replace(".tex", ".md"))
+                tex2md_convert(src, md_p, lang="auto", style="auto")
+                with open(md_p, encoding="utf-8") as f:
+                    md = f.read()
+                for m in _LEFTOVER_MARKERS:
+                    self.assertNotIn(m, md)
+                self.assertIn(f'lang: "{exp_lang}"', md)
+                self.assertIn('style: "review"', md)
+                for tag in ("[!SUMMARY]", "[!EXAMPLE]", "[!TIP]", "[!NOTE]", "[!WARNING]"):
+                    self.assertIn(tag, md)
+                self.assertLess(md.find("Notation Overview" if exp_lang == "en" else "סימונים מוסכמים"), md.find("<!-- toc -->"))
+
+                rt_tex = os.path.join(sub, fname.replace(".tex", "_from_md.tex"))
+                md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+                with open(rt_tex, encoding="utf-8") as f:
+                    tex = f.read()
+                for env in ("summarybox", "examplebox", "ideabox", "remarkbox", "warningbox"):
+                    self.assertIn(f"\\begin{{{env}}}", tex)
+                rc, errs, has_pdf = _compile_xelatex(rt_tex)
+                self.assertEqual((rc, errs, has_pdf), (0, [], True))
+
+    def test_standalone_markdown_to_tex_docx_lyx(self):
+        md_content = (
+            "---\nlang: en\n---\n\n"
+            "# Standalone Experiment\n\n"
+            "> [!NOTE] Calibration\n> Always zero the scale first.\n\n"
+            "> [!WARNING] High Voltage\n> Disconnect power before wiring.\n\n"
+            "Code sample:\n\n```python\ndef energy(m, v):\n    return 0.5 * m * v**2\n```\n\n"
+            "| Mass $m$ | Speed $v$ |\n|---|---|\n| 2.0 | 3.0 |\n\n"
+            "Footnote reference[^fn1] and inline math $\\alpha + \\beta = \\gamma$.\n\n"
+            "[^fn1]: Measured at room temperature.\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            md_p = os.path.join(tmp, "standalone.md")
+            with open(md_p, "w", encoding="utf-8") as f:
+                f.write(md_content)
+            tex_p = os.path.join(tmp, "standalone.tex")
+            md2tex_convert(md_p, tex_p, lang="auto", style="auto")
+            rc, errs, has_pdf = _compile_xelatex(tex_p)
+            self.assertEqual((rc, errs, has_pdf), (0, [], True))
+            docx_p = os.path.join(tmp, "standalone.docx")
+            tex2docx_convert(tex_p, docx_p, lang="auto", style="auto")
+            doc, _, _, _, _, _ = _read_docx_xmls(docx_p)
+            self.assertEqual(len(re.findall(r'<w:bidi(?:\s*/>|\s+w:val="(?:1|true)")', doc)), 0)
+            lyx_p = os.path.join(tmp, "standalone.lyx")
+            tex2lyx_convert(tex_p, lyx_p, lang="auto", style="auto")
+            _export_lyx_and_compile_xelatex(self, lyx_p)
+
+    def test_cli_markdown_routes_smoke(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures_to_tmp(tmp, ("canonical_review_en.tex",))
+            src = os.path.join(tmp, "canonical_review_en.tex")
+            md_p = os.path.join(tmp, "cli_out.md")
+            tex_p = os.path.join(tmp, "cli_rt.tex")
+            pkg_parent = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+            env = os.environ.copy()
+            env["PYTHONPATH"] = pkg_parent + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+            r1 = subprocess.run(
+                ["python", "-m", "DocumentConversion", src, "--to", "md", "-o", md_p, "--no-tikz"],
+                env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+            )
+            self.assertEqual(r1.returncode, 0, r1.stderr + r1.stdout)
+            self.assertTrue(os.path.isfile(md_p))
+
+            r2 = subprocess.run(
+                ["python", "-m", "DocumentConversion", md_p, "--to", "tex", "-o", tex_p],
+                env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+            )
+            self.assertEqual(r2.returncode, 0, r2.stderr + r2.stdout)
+            self.assertTrue(os.path.isfile(tex_p))
 
 
 if __name__ == "__main__":

@@ -17,6 +17,8 @@ from DocumentConversion.tex2docx.converter import convert as tex2docx_convert
 from DocumentConversion.docx2tex.converter import convert as docx2tex_convert
 from DocumentConversion.tex2lyx.converter import convert as tex2lyx_convert
 from DocumentConversion.lyx2tex.converter import convert as lyx2tex_convert
+from DocumentConversion.tex2md.converter import convert as tex2md_convert
+from DocumentConversion.md2tex.converter import convert as md2tex_convert
 
 FIX_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 
@@ -174,6 +176,69 @@ class TestRoundTripFidelity(unittest.TestCase):
                 with open(rt_tex, encoding="utf-8") as f:
                     c = f.read()
                 self.assertIn("olympiad_review", c)
+                _assert_xelatex_compiles(self, rt_tex)
+
+    def test_roundtrip_english_tex_md_tex(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures(tmp, ("canonical_english.tex", "sample_plot.png", "refs.bib", "ieee.csl"))
+            md_p = os.path.join(tmp, "en.md")
+            rt_tex = os.path.join(tmp, "en_from_md.tex")
+            tex2md_convert(os.path.join(tmp, "canonical_english.tex"), md_p, lang="auto", style="auto", no_tikz=True)
+            md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+            with open(rt_tex, encoding="utf-8") as f:
+                c = f.read()
+            self.assertNotIn("hebrew_settings", c)
+            self.assertIn(r"\section", c)
+            self.assertIn(r"\includegraphics", c)
+            _assert_xelatex_compiles(self, rt_tex)
+
+    def test_roundtrip_hebrew_tex_md_tex(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures(tmp, ("canonical_hebrew.tex", "sample_plot.png", "refs.bib", "ieee.csl"))
+            md_p = os.path.join(tmp, "he.md")
+            rt_tex = os.path.join(tmp, "he_from_md.tex")
+            tex2md_convert(os.path.join(tmp, "canonical_hebrew.tex"), md_p, lang="auto", style="auto", no_tikz=True)
+            md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+            with open(rt_tex, encoding="utf-8") as f:
+                c = f.read()
+            self.assertIn("hebrew_settings", c)
+            self.assertIn(r"\section", c)
+            self.assertLess(c.find("hyperref"), c.find("hebrew_settings"))
+            _assert_xelatex_compiles(self, rt_tex)
+
+    def test_roundtrip_ipho_tex_md_tex(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures(tmp, ("canonical_ipho_he.tex", "sample_plot.png"))
+            md_p = os.path.join(tmp, "ipho.md")
+            rt_tex = os.path.join(tmp, "ipho_from_md.tex")
+            tex2md_convert(os.path.join(tmp, "canonical_ipho_he.tex"), md_p, lang="auto", style="auto")
+            md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+            with open(rt_tex, encoding="utf-8") as f:
+                c = f.read()
+            self.assertIn(r"\iphoTitle", c)
+            self.assertIn(r"\iphoPart", c)
+            self.assertIn(r"\begin{iphoSolution}", c)
+            self.assertIn(r"\end{iphoSolution}", c)
+            self.assertIn(r"\begin{iphomarkingscheme}", c)
+            self.assertLess(c.find("ipho_olympiad_style"), c.find("hebrew_settings"))
+            _assert_xelatex_compiles(self, rt_tex)
+
+    def test_roundtrip_review_en_and_he_tex_md_tex(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _copy_fixtures(tmp, ("canonical_review_en.tex", "canonical_review_he.tex"))
+            for name, expect_he in (("canonical_review_en.tex", False), ("canonical_review_he.tex", True)):
+                md_p = os.path.join(tmp, name.replace(".tex", ".md"))
+                rt_tex = os.path.join(tmp, name.replace(".tex", "_from_md.tex"))
+                tex2md_convert(os.path.join(tmp, name), md_p, lang="auto", style="auto", no_tikz=True)
+                md2tex_convert(md_p, rt_tex, lang="auto", style="auto")
+                with open(rt_tex, encoding="utf-8") as f:
+                    c = f.read()
+                self.assertIn("olympiad_review", c)
+                for env in ("summarybox", "examplebox", "ideabox", "remarkbox", "warningbox"):
+                    self.assertIn(f"\\begin{{{env}}}", c)
+                if expect_he:
+                    self.assertIn("hebrew_settings", c)
+                    self.assertLess(c.find("olympiad_review"), c.find("hebrew_settings"))
                 _assert_xelatex_compiles(self, rt_tex)
 
 

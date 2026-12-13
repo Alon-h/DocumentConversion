@@ -813,6 +813,7 @@ def _fix_hebrew(tex, lang):
         # 3. Protect command definitions, counter ops, labels, citations, refs, hyperref, includegraphics, colors
         para = re.sub(
             r'\\(?:cite|ref|eqref|label|pageref|url|href|hyperref|hyperlink|hypertarget|includegraphics|textcolor|'
+            r'iphoqbox|iphoqblock|captionof|addcontentsline|'
             r'arabic|alph|roman|Alph|Roman|setcounter|addtocounter|value|newcounter|setlength|addtolength|def|let|'
             r'renewcommand|newcommand|providecommand)\*?(?:\[[^\]]*\])?(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*',
             protect, para

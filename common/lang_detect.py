@@ -159,6 +159,41 @@ def detect_docx_language(docx_path: str) -> str:
         return "english"
 
 
+def detect_md_language(md_content: str) -> str:
+    """Detect language ('hebrew' or 'english') from a Markdown document.
+
+    Checks YAML frontmatter (`lang:` / `dir:`) first, then falls back to
+    counting RTL vs Latin characters in prose (stripping code blocks, inline code,
+    LaTeX math, HTML tags/comments, and link/image URLs).
+    """
+    text = md_content or ""
+    # 1. YAML frontmatter check
+    fm_m = re.match(r"^\ufeff?\s*---\s*\r?\n([\s\S]*?)\r?\n---(?:\s*\r?\n|$)", text)
+    if fm_m:
+        fm = fm_m.group(1)
+        lang_m = re.search(r"^\s*lang\s*:\s*['\"]?([A-Za-z_-]+)['\"]?", fm, re.MULTILINE | re.IGNORECASE)
+        if lang_m:
+            lv = lang_m.group(1).strip().lower()
+            if lv in RTL_LANGUAGES or lv in ("he", "heb", "he-il", "ar", "fa", "ur"):
+                return "hebrew"
+            if lv in ("en", "eng", "en-us", "en-gb", "english"):
+                return "english"
+        dir_m = re.search(r"^\s*dir\s*:\s*['\"]?(rtl|ltr)['\"]?", fm, re.MULTILINE | re.IGNORECASE)
+        if dir_m:
+            return "hebrew" if dir_m.group(1).lower() == "rtl" else "english"
+        text = text[fm_m.end():]
+
+    # 2. Strip fenced code blocks, inline code, math, HTML tags/comments, and link URLs
+    clean = re.sub(r"```[\s\S]*?```|~~~[\s\S]*?~~~", " ", text)
+    clean = re.sub(r"`[^`\n]*`", " ", clean)
+    clean = re.sub(r"\$\$[\s\S]*?\$\$|\$[^$\n]+\$", " ", clean)
+    clean = re.sub(r"<!--[\s\S]*?-->|<[^>]+>", " ", clean)
+    clean = re.sub(r"\]\([^)]*\)", "]", clean)
+    clean = re.sub(r">\s*\[![A-Za-z]+\]", " ", clean)
+    rtl, latin = _count_script_chars(clean)
+    return _decide_from_counts(rtl, latin)
+
+
 def detect_language(input_path: str, explicit_lang: Optional[str] = "auto") -> str:
     """Resolve document language: returns explicit_lang if provided (not 'auto'),
     otherwise inspects the file at input_path.
@@ -174,13 +209,27 @@ def detect_language(input_path: str, explicit_lang: Optional[str] = "auto") -> s
     content, _ = read_file_robustly(input_path)
     if ext == ".lyx":
         return detect_lyx_language(content)
+    if ext in (".md", ".markdown"):
+        return detect_md_language(content)
     return detect_tex_language(content)
 
 
 def detect_style_from_text(content: str, explicit_style: Optional[str] = "auto") -> str:
-    """Detect document style ('general', 'ipho', or 'review') from TeX or LyX content."""
+    """Detect document style ('general', 'ipho', or 'review') from TeX, LyX, or Markdown content."""
     if explicit_style and explicit_style.lower() not in ("auto", ""):
         return explicit_style.lower()
+
+    # Check Markdown YAML frontmatter explicit style declaration
+    fm_m = re.match(r"^\ufeff?\s*---\s*\r?\n([\s\S]*?)\r?\n---(?:\s*\r?\n|$)", content or "")
+    if fm_m:
+        fm = fm_m.group(1)
+        st_m = re.search(r"^\s*style\s*:\s*['\"]?([A-Za-z_-]+)['\"]?", fm, re.MULTILINE | re.IGNORECASE)
+        if st_m:
+            sv = st_m.group(1).strip().lower()
+            if sv in ("ipho", "review", "general"):
+                return sv
+        if re.search(r"^\s*(?:reviewtitle|revieworg|reviewsubtitle)\s*:", fm, re.MULTILINE | re.IGNORECASE):
+            return "review"
 
     # Check IPhO markers
     if (
@@ -189,6 +238,8 @@ def detect_style_from_text(content: str, explicit_style: Optional[str] = "auto")
         or "ipho_styling" in content
         or re.search(r"\\(?:iphoTitle|iphoPart|iphoqbox|iphoqblock|iphoSolution|iphomarkingscheme)\b", content)
         or re.search(r"\\begin_layout\s+(?:IPhO[ _]Title|IPhO[ _]Part|Question[ _]Box|Question[ _]Block|IPhO[ _]Solution)\b", content)
+        or re.search(r"^>\s*\[!QUESTION\]\s+[^\n]*(?:\d+(?:\.\d+)?\s*(?:נק['׳\"]?|pts)|\(\s*\d+)", content, re.MULTILINE)
+        or "::: ipho-" in content
     ):
         return "ipho"
 
@@ -197,6 +248,10 @@ def detect_style_from_text(content: str, explicit_style: Optional[str] = "auto")
         "olympiad_review" in content
         or re.search(r"\\(?:makereviewtitle|reviewtitle)\b", content)
         or re.search(r"\\begin\{(?:summarybox|examplebox|ideabox|remarkbox|warningbox)\}", content)
+        or (
+            re.search(r"^>\s*\[!(?:SUMMARY|EXAMPLE)\]", content, re.MULTILINE)
+            and re.search(r"^>\s*\*[^*\n]+(?:—|-)[^*\n]+\*\s*$", content, re.MULTILINE)
+        )
     ):
         return "review"
 
